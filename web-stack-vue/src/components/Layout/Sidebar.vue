@@ -28,6 +28,34 @@
           <el-icon aria-hidden="true"><HomeFilled /></el-icon>
           <template #title>首页</template>
         </el-menu-item>
+        <el-menu-item index="/format-xml">
+          <el-icon aria-hidden="true"><Document /></el-icon>
+          <template #title>格式化 XML</template>
+        </el-menu-item>
+        <el-menu-item index="/format-html">
+          <el-icon aria-hidden="true"><Grid /></el-icon>
+          <template #title>格式化 HTML</template>
+        </el-menu-item>
+        <el-menu-item index="/format-sql">
+          <el-icon aria-hidden="true"><Tools /></el-icon>
+          <template #title>格式化 SQL</template>
+        </el-menu-item>
+        <el-menu-item index="/format-json">
+          <el-icon aria-hidden="true"><DataAnalysis /></el-icon>
+          <template #title>格式化 JSON</template>
+        </el-menu-item>
+        <el-menu-item index="/encode-decode">
+          <el-icon aria-hidden="true"><Refresh /></el-icon>
+          <template #title>编码解码</template>
+        </el-menu-item>
+        <el-menu-item index="/number-base">
+          <el-icon aria-hidden="true"><Sort /></el-icon>
+          <template #title>进制转换</template>
+        </el-menu-item>
+        <el-menu-item index="/encrypt-tool">
+          <el-icon aria-hidden="true"><Key /></el-icon>
+          <template #title>加密解密</template>
+        </el-menu-item>
       </el-menu>
     </nav>
   </div>
@@ -36,7 +64,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { DArrowLeft, DArrowRight, HomeFilled } from '@element-plus/icons-vue'
+import {
+  DArrowLeft,
+  DArrowRight,
+  DataAnalysis,
+  Document,
+  Grid,
+  HomeFilled,
+  Key,
+  Refresh,
+  Sort,
+  Tools,
+} from '@element-plus/icons-vue'
 
 const collapsed = defineModel<boolean>({ default: false })
 const route = useRoute()

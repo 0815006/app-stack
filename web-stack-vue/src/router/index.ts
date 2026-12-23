@@ -13,6 +13,48 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/Home.vue'),
         meta: { title: '首页' },
       },
+      {
+        path: 'format-xml',
+        name: 'FormatXml',
+        component: () => import('@/views/FormatXml.vue'),
+        meta: { title: '格式化 XML' },
+      },
+      {
+        path: 'format-html',
+        name: 'FormatHtml',
+        component: () => import('@/views/FormatHtml.vue'),
+        meta: { title: '格式化 HTML' },
+      },
+      {
+        path: 'format-sql',
+        name: 'FormatSql',
+        component: () => import('@/views/FormatSql.vue'),
+        meta: { title: '格式化 SQL' },
+      },
+      {
+        path: 'format-json',
+        name: 'FormatJson',
+        component: () => import('@/views/FormatJson.vue'),
+        meta: { title: '格式化 JSON' },
+      },
+      {
+        path: 'encode-decode',
+        name: 'EncodeDecode',
+        component: () => import('@/views/EncodeDecode.vue'),
+        meta: { title: '编码解码' },
+      },
+      {
+        path: 'number-base',
+        name: 'NumberBase',
+        component: () => import('@/views/NumberBase.vue'),
+        meta: { title: '进制转换' },
+      },
+      {
+        path: 'encrypt-tool',
+        name: 'EncryptTool',
+        component: () => import('@/views/EncryptTool.vue'),
+        meta: { title: '加密解密' },
+      },
     ],
   },
   {
