@@ -1,5 +1,5 @@
 <template>
-  <div class="sidebar-container">
+  <div class="sidebar-container" :class="{ collapsed }">
     <div class="sidebar-header">
       <img class="logo-icon" src="/stack-logo.svg" alt="斯塔克工具" />
       <span v-show="!collapsed" class="logo-text">斯塔克工具</span>
@@ -10,9 +10,9 @@
         :title="collapsed ? '展开侧边栏' : '折叠侧边栏'"
         @click="collapsed = !collapsed"
       >
-        <el-icon :size="18" aria-hidden="true">
-          <Expand v-if="collapsed" />
-          <Fold v-else />
+        <el-icon :size="16" aria-hidden="true">
+          <DArrowRight v-if="collapsed" />
+          <DArrowLeft v-else />
         </el-icon>
       </button>
     </div>
@@ -36,7 +36,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Expand, Fold, HomeFilled } from '@element-plus/icons-vue'
+import { DArrowLeft, DArrowRight, HomeFilled } from '@element-plus/icons-vue'
 
 const collapsed = defineModel<boolean>({ default: false })
 const route = useRoute()
@@ -51,6 +51,7 @@ const activeMenu = computed(() => route.path)
 }
 
 .sidebar-header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -75,12 +76,15 @@ const activeMenu = computed(() => route.path)
 }
 
 .sidebar-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin-left: auto;
+  width: 32px;
+  height: 32px;
   padding: 0;
   color: #cbd5e1;
   cursor: pointer;
@@ -96,16 +100,35 @@ const activeMenu = computed(() => route.path)
   border-color: rgba(255, 255, 255, 0.16);
 }
 
-.sidebar-container:has(.el-menu--collapse) .sidebar-header {
-  flex-direction: column;
+.sidebar-container.collapsed .sidebar-header {
   justify-content: center;
-  gap: 4px;
-  min-height: 96px;
-  padding: 8px 0;
+  padding: 0;
 }
 
-.sidebar-container:has(.el-menu--collapse) .sidebar-toggle {
-  margin-left: 0;
+.sidebar-container.collapsed .sidebar-toggle {
+  top: 50%;
+  right: auto;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  background: var(--color-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-container.collapsed .sidebar-header:hover .sidebar-toggle,
+.sidebar-container.collapsed .sidebar-toggle:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sidebar-container.collapsed .sidebar-toggle:hover,
+.sidebar-container.collapsed .sidebar-toggle:focus-visible {
+  color: var(--color-accent);
+  background: var(--color-primary);
+  border-color: var(--color-accent);
 }
 
 .el-menu {
