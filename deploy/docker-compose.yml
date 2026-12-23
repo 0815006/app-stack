@@ -1,0 +1,61 @@
+services:
+  app:
+    build:
+      context: ../java-stack-server
+      dockerfile: Dockerfile
+    container_name: stack-server
+    ports:
+      - "8099:8099"
+    environment:
+      SERVER_PORT: 8099
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: stack_db
+      DB_USER: ${MYSQL_USER:-stack}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?请先设置 MYSQL_PASSWORD}
+      FLYWAY_ENABLED: "true"
+    networks:
+      - stack-internal
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: ../web-stack-vue
+      dockerfile: Dockerfile
+    container_name: stack-nginx
+    ports:
+      - "8089:80"
+    networks:
+      - stack-internal
+    depends_on:
+      app:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    container_name: stack-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: stack_db
+      MYSQL_USER: ${MYSQL_USER:-stack}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请先设置 MYSQL_PASSWORD}
+    volumes:
+      - stack-mysql-data:/var/lib/mysql
+    networks:
+      - stack-internal
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  stack-mysql-data:
+
+networks:
+  stack-internal:
+    driver: bridge

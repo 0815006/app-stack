@@ -1,0 +1,33 @@
+# Java / Maven
+java-stack-server/target/
+java-stack-server/*.class
+java-stack-server/*.jar
+java-stack-server/*.war
+java-stack-server/logs/
+java-stack-server/*.log
+
+# Node / npm
+web-stack-vue/node_modules/
+web-stack-vue/dist/
+web-stack-vue/*.tsbuildinfo
+web-stack-vue/.vite/
+web-stack-vue/*.log
+web-stack-vue/npm-debug.log*
+
+# 构建与交付产物
+bin/
+
+# 本地环境配置
+.env
+.env.*
+!.env.example
+
+# IDE 与操作系统
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,17 @@
+<service>
+  <id>stack-server</id>
+  <name>斯塔克工具后端服务</name>
+  <description>斯塔克工具 Spring Boot 后端服务</description>
+  <executable>java</executable>
+  <arguments>-Xms256m -Xmx512m -jar stack-server.jar</arguments>
+  <env name="SERVER_PORT" value="8099"/>
+  <env name="DB_HOST" value="127.0.0.1"/>
+  <env name="DB_PORT" value="3306"/>
+  <env name="DB_NAME" value="stack_db"/>
+  <env name="DB_USER" value="stack"/>
+  <env name="FLYWAY_ENABLED" value="true"/>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>
