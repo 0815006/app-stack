@@ -266,8 +266,8 @@ const activeType = ref<ActiveType>('symmetric')
 const inputText = ref('')
 const outputText = ref('')
 
-const encryptKey = ref('StackDemoAesKey1')
-const encryptIV = ref('StackDemoIv00001')
+const encryptKey = ref('ihaierForTodoKey')
+const encryptIV = ref('ihaierForTodo_Iv')
 const encryptAlgorithm = ref<SymmetricAlgorithm>('AES')
 const encryptMode = ref<CipherMode>('CBC')
 const encryptOutputFormat = ref<OutputFormat>('Base64')
@@ -281,10 +281,10 @@ const hashAlgorithm = ref<HashAlgorithm>('SHA256')
 const hashKey = ref('stack-demo-hmac-key')
 
 const algorithmDefaults: Record<SymmetricAlgorithm, AlgorithmDefaults> = {
-  AES: { key: 'StackDemoAesKey1', iv: 'StackDemoIv00001' },
-  DES: { key: 'StackD01', iv: 'StackIv1' },
-  TripleDES: { key: 'StackDemo3DesKey24Byte!!', iv: 'StackIv1' },
-  RC4: { key: 'StackDemoRc4Key01', iv: '' },
+  AES: { key: 'ihaierForTodoKey', iv: 'ihaierForTodo_Iv' },
+  DES: { key: 'DesKey01', iv: 'DesIv_01' },
+  TripleDES: { key: '3DesKey24Bytes!TestKey!', iv: 'DesIv_01' },
+  RC4: { key: 'RC4StreamKey!@#8', iv: '' },
 }
 
 const algorithmDescriptions: Record<SymmetricAlgorithm, string> = {
