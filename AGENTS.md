@@ -128,8 +128,8 @@ app-stack/
 ### 8.1 目录与脚本
 
 - 面向本地或内网的最终产物统一输出到 `bin/`：
-  - `bin/web-dist/`：前端静态资源
-  - `bin/backend-server/`：后端 JAR 与 Windows 服务注册文件
+  - `bin/stack-web/`：前端静态资源
+  - `bin/stack-server/`：后端 JAR 与 Windows 服务注册文件
   - `bin/client-lan/`：确有客户端交付需求时存放内网可执行文件
 - 所有部署脚本、批处理文件、Docker 配置和 Nginx 配置统一放在 `deploy/`；项目模块内只保留其构建必需的 Dockerfile 等配置。
 - 本地或内网构建脚本使用 `build-[对象]-[环境].bat`，例如 `build-server-lan.bat`。
