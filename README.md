@@ -29,7 +29,7 @@ docs/               后续架构与交付文档
 
 请确保 `JAVA_HOME` 与直接执行 JAR 时使用的 `java` 命令均指向 JDK 21。若机器上同时安装了多个 JDK，请使用 Java 21 的绝对路径启动，或先调整当前终端的环境变量。
 
-后端默认不启用 Flyway，因此可以先启动健康检查。连接数据库并执行迁移时，设置 `FLYWAY_ENABLED=true` 以及数据库环境变量：
+后端默认启用 Flyway，连接数据库后会自动执行迁移并创建缺失的数据表。启动前配置数据库环境变量：
 
 ```powershell
 $env:DB_HOST = '127.0.0.1'
@@ -37,10 +37,11 @@ $env:DB_PORT = '3306'
 $env:DB_NAME = 'stack_db'
 $env:DB_USER = 'stack'
 $env:DB_PASSWORD = '本地密码'
-$env:FLYWAY_ENABLED = 'true'
 Set-Location java-stack-server
 mvn spring-boot:run
 ```
+
+仅在明确需要跳过数据库迁移、先单独启动健康检查时，才临时设置 `FLYWAY_ENABLED=false`。
 
 前端开发：
 

@@ -49,6 +49,6 @@ if errorlevel 1 (
 )
 
 echo 后端已输出到 %OUT_DIR%。
-echo 请通过系统环境变量提供 DB_PASSWORD，不要在服务定义文件中保存密码。
+echo 生产环境请通过 DB_USER 和 DB_PASSWORD 环境变量覆盖本地 YAML 默认凭据。
 dir /b "%OUT_DIR%"
 exit /b 0

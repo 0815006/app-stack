@@ -1,7 +1,20 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/Login.vue'),
+    meta: { title: '登录' },
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/Register.vue'),
+    meta: { title: '注册' },
+  },
   {
     path: '/',
     component: () => import('@/components/Layout/index.vue'),
@@ -68,6 +81,23 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+  if (authStore.status === 'unknown') {
+    await authStore.initialize()
+  }
+  if (to.meta.requiresAuth && authStore.status !== 'authenticated') {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if ((to.name === 'Login' || to.name === 'Register') && authStore.status === 'authenticated') {
+    const redirect = typeof to.query.redirect === 'string'
+      && to.query.redirect.startsWith('/') && !to.query.redirect.startsWith('//')
+      ? to.query.redirect : '/home'
+    return redirect
+  }
+  return true
 })
 
 router.afterEach((to) => {

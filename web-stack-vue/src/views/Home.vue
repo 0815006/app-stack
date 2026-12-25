@@ -55,7 +55,7 @@
         <article class="foundation-card">
           <div class="card-index">02</div>
           <h3>后端服务</h3>
-          <p>Java 21 与 Spring Boot 3.4，提供统一响应、异常处理、员工上下文和健康检查。</p>
+          <p>Java 21 与 Spring Boot 3.4，提供统一响应、异常处理、服务端会话认证和健康检查。</p>
           <div class="card-tags">
             <span>Java 21</span>
             <span>Spring Boot</span>

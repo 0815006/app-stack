@@ -1,3 +1,10 @@
+stack:
+  auth:
+    transit:
+      key-id: stack-auth-v1
+      rsa-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4Mv5M4B4SlDxAJN/MNliulYylhVVIRnUt+e5pZg1p55+P+Eswp9rIWQqSUlm33ThS8KmkoP3o63jBgD5uQ5ooygNHOeyaFGQvL307W8vLZiddpPqHvDG03MM/C5mBZeLeD9Pd7yrAxd3wBQsBErFtFZXjybBaP6N8SmR2mrQIs1924OLFgiX2HsHTD0bL2sSkqd2VUchwJSR1Q6+6tUj0WXOrK0k3g2K9nJ5BTOMU2bGoAV3KC9mvZiTRUbc1D+9kfM590NmFWRrsXSE/pKU5g/EG5XyXcI2IVvn6QQP7xwdfioeUl7Z7GnduVqg0By+6edVtw8awUNio3Qi2u4wfQIDAQAB
+      rsa-private-key: MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDgy/kzgHhKUPEAk38w2WK6VjKWFVUhGdS357mlmDWnnn4/4SzCn2shZCpJSWbfdOFLwqaSg/ejreMGAPm5DmijKA0c57JoUZC8vfTtby8tmJ12k+oe8MbTcwz8LmYFl4t4P093vKsDF3fAFCwESsW0VlePJsFo/o3xKZHaatAizX3bg4sWCJfYewdMPRsvaxKSp3ZVRyHAlJHVDr7q1SPRZc6srSTeDYr2cnkFM4xTZsagBXcoL2a9mJNFRtzUP72R8zn3Q2YVZGuxdIT+kpTmD8QblfJdwjYhW+fpBA/vHB1+Kh5SXtnsad25WqDQHL7p51W3DxrBQ2KjdCLa7jB9AgMBAAECggEAJgtvV/+InC85snrD/mz0EAwxkIP4vdrkzOEbYsKxZfZlcIM385JOa77Lh060aeIalRtS3J4YBawSrXvxx5eALwjCu18dKxmO0NqnPp3gEqvvDlf3OhhO1g91JaLmolClCotQdDfKi4HnwurHDkznS9+G/xO0jQPz2tpJtHj6U8E5NgSdQrQetgQ37kZV4lLVDKx/2Segc+yeQLbJKqUwI6OJLRbNtsJ8quwT22ULsAINLcRlQMUp9euX1j7nwSyn46voKcITqxyv3X+MOoxergq7Ar1vw/soZZ8lqc7hkHYNjuULQ6620cz8c+ZFZ3X4TDWySbbLv87UpKjvjYc04QKBgQDvn+mkNCIGE5V+98PQ0Hhm+AaAUrQbLEJ8uUDJsNdLlbrj9DnAy3qa4/f3domjDwdjGdDwioL1af9+Bk0P4h4EsNphvamazObnXw/SRQC/T3D39tQWnTULZHv1vVi+pGUFKuithdrZEwMv/GRChf/uTnoDDzBdam88SP6xGPh8sQKBgQDwKKfqwK2/IZQ1cnvw7eqkIyN+Wx/H9czs87ZfRccUPEZ2VUANZyYRT3+T0JWk+E31YCeldaFkqjIXPwckJ5DR4TSjPUbPGUJH24qFsTBnv8lwGSkQVPxE1e2LpaB2BFbe+IXcG4h1Nd30Paq8vfgfQCeG2tp+XGmTXShKxm5zjQKBgAvJuhyx09qoq/oLBj8HgmTOXsOBTgroKn0oP9+sK2s0enUsVor9d5KXFGPAGRVEcACYDIdIyRh5lnAEr1XQsdlZOeUFB4rt+Y34Rzb43giLR+tq4RQbt7hPwSldnzgBrlaKvdeLdjCnlsiNigEbxnNauPXdkWuHCOHWVXEw4UiBAoGAW2zOx+KEAlARMOudXVHlUokB+RdNmPzs/4Oj+M8Cg6SSmnfHw5Jx/oMKKUZtwXi5jOEHFskaIM1d9lWLLWtWiV+3fzFTpIGUJvDf4hdbOxPa5q7dYBdKVhYusUvjMyphu85Wfz2IDD7ueQ2E0wdqztLIeWEVbqdVlcEQFq9F2v0CgYEA0pbJ22kwbaA6HGykQM5KMi9RiMO2eT9Ytl5eITmFyJjd4uLzpn4nIPvWroYRr1naPHDINz6S8NhRTSl4X9f6+ZTzpeQUg1aaAUChN/bvaKIksQfP6l/pEPzN62OoVAx40Thz08LMGbsqH1ZijjxP2Y9+JUAfNfag7qH2/FMrPCI=
+
 server:
   port: ${SERVER_PORT:8099}
 
@@ -10,10 +17,10 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:stack_db}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
-    username: ${DB_USER:stack}
-    password: ${DB_PASSWORD:}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root}
   flyway:
-    enabled: ${FLYWAY_ENABLED:false}
+    enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     baseline-on-migrate: true
     encoding: UTF-8
