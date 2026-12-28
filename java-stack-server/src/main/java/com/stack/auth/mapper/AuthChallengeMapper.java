@@ -25,4 +25,18 @@ public interface AuthChallengeMapper extends BaseMapper<AuthChallengeEntity> {
     int consume(@Param("tokenHash") String tokenHash,
                 @Param("purpose") String purpose,
                 @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE auth_challenge
+            SET used_at = #{now}
+            WHERE token_hash = #{tokenHash}
+              AND purpose = #{purpose}
+              AND ((#{userId} IS NULL AND user_id IS NULL) OR user_id = #{userId})
+              AND used_at IS NULL
+              AND expires_at > #{now}
+            """)
+    int consumeBound(@Param("tokenHash") String tokenHash,
+                     @Param("purpose") String purpose,
+                     @Param("userId") String userId,
+                     @Param("now") LocalDateTime now);
 }

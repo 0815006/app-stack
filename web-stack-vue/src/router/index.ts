@@ -68,6 +68,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/EncryptTool.vue'),
         meta: { title: '加密解密' },
       },
+      {
+        path: 'db-tools/backup',
+        name: 'DbBackup',
+        component: () => import('@/views/DbBackup.vue'),
+        meta: { title: '数据库备份恢复', requiresAuth: true },
+      },
+      {
+        path: 'db-tools/migrate',
+        name: 'DataMigration',
+        component: () => import('@/views/DataMigration.vue'),
+        meta: { title: '数据库迁移比对', requiresAuth: true },
+      },
     ],
   },
   {

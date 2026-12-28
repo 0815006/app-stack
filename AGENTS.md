@@ -76,7 +76,11 @@ app-stack/
 - 核心业务表主键使用 `VARCHAR(32)`，Java 类型为 `String`，MyBatis Plus 使用 `@TableId(type = IdType.ASSIGN_ID)` 生成雪花 ID。日志、关联等纯技术表可按实际需要选择主键策略，但同一工具内必须一致。
 - SQL 遵循 MySQL 8.4 语法；业务表使用 `ENGINE=InnoDB`、`utf8mb4` 字符集，表和字段必须提供清晰的 `COMMENT`。
 - 审计字段统一命名为 `create_time`、`update_time`，默认值为 `CURRENT_TIMESTAMP`；更新时间使用数据库自动更新。
-- 数据库、表、字段命名使用小写下划线；禁止无 `WHERE` 条件的 `UPDATE`、`DELETE` 及任何 `DROP TABLE`、`TRUNCATE` 操作。
+- 数据库、表、字段命名使用小写下划线；禁止无 `WHERE` 条件的 `UPDATE`、`DELETE` 及 `TRUNCATE` 操作。
+- `DROP TABLE` 默认禁止，仅允许以下两类受控例外，且必须由登录用户显式发起、校验资源归属当前用户、记录审计日志，禁止自动或批量执行：
+  - 数据库迁移比对工具执行结构迁移或结构+数据迁移时，先经预检列出将被删除重建的目标表，用户手动输入 `DROP` 确认并携带一次性确认令牌后，对已存在的目标表先 `DROP` 再重建；仅数据迁移只允许目标表存在且为空表。
+  - 清理数据库迁移或备份导入任务失败后登记在 `db_created_object` 中、状态为 `ORPHAN`、归属当前登录用户的残留表；表已不存在时只标记清理，不执行 `DROP`。
+- 除上述两类例外，任何代码路径不得生成或执行 `DROP TABLE`；备份导入文件中的 `DROP`、`TRUNCATE` 语句必须整文件拒绝。
 - 手机号、身份证号、令牌等敏感数据必须在持久化前加密，优先使用 AES-256-GCM；密钥只能来自安全配置，严禁写入源码、脚本或日志。
 
 ## 5. 前端编码规范

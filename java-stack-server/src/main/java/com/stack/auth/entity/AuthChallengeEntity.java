@@ -17,6 +17,7 @@ public class AuthChallengeEntity {
     @TableId(type = IdType.INPUT)
     private String id;
     private String tokenHash;
+    private String userId;
     private String purpose;
     private LocalDateTime expiresAt;
     private LocalDateTime usedAt;

@@ -4,6 +4,7 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import './styles/index.css'
 import './styles/tools.css'
+import './styles/db-tools.css'
 
 import App from './App.vue'
 import router from './router'

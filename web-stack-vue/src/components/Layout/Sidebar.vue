@@ -22,6 +22,7 @@
         :default-active="activeMenu"
         :collapse="collapsed"
         :collapse-transition="false"
+        popper-class="sidebar-menu-popper"
         router
       >
         <el-menu-item index="/home">
@@ -56,6 +57,20 @@
           <el-icon aria-hidden="true"><Key /></el-icon>
           <template #title>加密解密</template>
         </el-menu-item>
+        <el-sub-menu index="/db-tools">
+          <template #title>
+            <el-icon aria-hidden="true"><Coin /></el-icon>
+            <span>数据库工具箱</span>
+          </template>
+          <el-menu-item index="/db-tools/backup">
+            <el-icon aria-hidden="true"><Collection /></el-icon>
+            <template #title>数据库备份恢复</template>
+          </el-menu-item>
+          <el-menu-item index="/db-tools/migrate">
+            <el-icon aria-hidden="true"><Switch /></el-icon>
+            <template #title>数据库迁移比对</template>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </nav>
   </div>
@@ -67,6 +82,8 @@ import { useRoute } from 'vue-router'
 import {
   DArrowLeft,
   DArrowRight,
+  Coin,
+  Collection,
   DataAnalysis,
   Document,
   Grid,
@@ -74,6 +91,7 @@ import {
   Key,
   Refresh,
   Sort,
+  Switch,
   Tools,
 } from '@element-plus/icons-vue'
 
@@ -171,8 +189,17 @@ const activeMenu = computed(() => route.path)
 }
 
 .el-menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: #cbd5e1;
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.08);
+  --el-menu-active-color: #fff;
+  --el-menu-border-color: transparent;
   border-right: 0;
   background: transparent;
+}
+
+:deep(.el-sub-menu .el-menu) {
+  background: rgba(2, 6, 23, 0.24);
 }
 
 :deep(.el-menu-item) {
@@ -187,6 +214,19 @@ const activeMenu = computed(() => route.path)
 :deep(.el-menu-item.is-active) {
   color: #fff;
   background: var(--color-accent);
+}
+
+:deep(.el-sub-menu__title) {
+  color: #cbd5e1;
+}
+
+:deep(.el-sub-menu__title:hover) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: #fff;
 }
 
 @media (max-width: 640px) {

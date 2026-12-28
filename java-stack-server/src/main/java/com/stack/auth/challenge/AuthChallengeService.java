@@ -31,6 +31,10 @@ public class AuthChallengeService {
     }
 
     public IssuedChallenge issue(AuthPurpose purpose) {
+        return issue(purpose.name(), null);
+    }
+
+    public IssuedChallenge issue(String purpose, String userId) {
         LocalDateTime now = LocalDateTime.now();
         byte[] randomBytes = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(randomBytes);
@@ -39,7 +43,8 @@ public class AuthChallengeService {
         AuthChallengeEntity entity = new AuthChallengeEntity();
         entity.setId(IdWorker.getIdStr());
         entity.setTokenHash(hashToken(token));
-        entity.setPurpose(purpose.name());
+        entity.setUserId(userId);
+        entity.setPurpose(purpose);
         entity.setCreateTime(now);
         entity.setExpiresAt(now.plusSeconds(EXPIRES_SECONDS));
         challengeMapper.insert(entity);
@@ -47,10 +52,16 @@ public class AuthChallengeService {
     }
 
     public void consume(String token, AuthPurpose purpose) {
+        consume(token, purpose.name(), null);
+    }
+
+    public void consume(String token, String purpose, String userId) {
         if (token == null || token.isBlank()) {
             throw invalidChallenge();
         }
-        int affected = challengeMapper.consume(hashToken(token), purpose.name(), LocalDateTime.now());
+        int affected = userId == null
+                ? challengeMapper.consume(hashToken(token), purpose, LocalDateTime.now())
+                : challengeMapper.consumeBound(hashToken(token), purpose, userId, LocalDateTime.now());
         if (affected != 1) {
             throw invalidChallenge();
         }
