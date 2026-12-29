@@ -105,6 +105,12 @@
         </template>
       </el-table-column>
       <el-table-column prop="name" label="表名" min-width="180" show-overflow-tooltip />
+      <el-table-column label="源中文名" min-width="160" show-overflow-tooltip>
+        <template #default="scope">{{ scope.row.sourceComment || '-' }}</template>
+      </el-table-column>
+      <el-table-column label="目标中文名" min-width="160" show-overflow-tooltip>
+        <template #default="scope">{{ scope.row.targetComment || '-' }}</template>
+      </el-table-column>
       <el-table-column label="存在情况" width="120">
         <template #default="scope">
           <el-tag :type="scope.row.sourceExists && scope.row.targetExists ? 'success' : 'warning'" size="small">
@@ -139,6 +145,33 @@
           </div>
         </template>
       </el-table-column>
+      <el-table-column label="操作" width="190" fixed="right">
+        <template #default="scope">
+          <div class="row-actions">
+            <el-button
+              link
+              type="primary"
+              size="small"
+              :disabled="!canMigrateRow(scope.row, false)"
+              @click="emit('table-action', scope.row.name, 'STRUCTURE')"
+            >结构</el-button>
+            <el-button
+              link
+              type="success"
+              size="small"
+              :disabled="!canMigrateRow(scope.row, true)"
+              @click="emit('table-action', scope.row.name, 'DATA')"
+            >数据</el-button>
+            <el-button
+              link
+              type="warning"
+              size="small"
+              :disabled="!canMigrateRow(scope.row, false)"
+              @click="emit('table-action', scope.row.name, 'STRUCTURE_AND_DATA')"
+            >结构+数据</el-button>
+          </div>
+        </template>
+      </el-table-column>
     </el-table>
 
     <el-dialog v-model="detailOpen" :title="`差异详情 · ${detailTable}`" width="min(720px, 94vw)" append-to-body>
@@ -164,7 +197,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Right, Refresh } from '@element-plus/icons-vue'
-import type { DbConnection, CompareResponse, CompareResultItem, CompareType } from '@/types/db'
+import type { DbConnection, CompareResponse, CompareResultItem, CompareType, MigrationMode } from '@/types/db'
 
 type Side = 'source' | 'target'
 
@@ -174,6 +207,8 @@ const props = defineProps<{
   targetDatabases: string[]
   sourceTables: string[]
   targetTables: string[]
+  sourceTableComments: Record<string, string>
+  targetTableComments: Record<string, string>
   sourceRows: Record<string, number | undefined>
   targetRows: Record<string, number | undefined>
   sourceBytes: Record<string, number | undefined>
@@ -189,6 +224,7 @@ const emit = defineEmits<{
   'refresh-tables': [side: Side]
   'load-sizes': [side: Side]
   compare: [type: CompareType]
+  'table-action': [table: string, mode: MigrationMode]
 }>()
 
 const sourceConnectionId = defineModel<string>('sourceConnectionId', { required: true })
@@ -202,6 +238,8 @@ const compareTypes: CompareType[] = ['STRUCTURE', 'ROW_COUNT', 'FULL_DATA']
 
 interface TableRow {
   name: string
+  sourceComment: string
+  targetComment: string
   sourceExists: boolean
   targetExists: boolean
 }
@@ -210,6 +248,8 @@ const tableRows = computed<TableRow[]>(() => Array.from(new Set([...props.source
   .sort((left, right) => left.localeCompare(right))
   .map((name) => ({
     name,
+    sourceComment: props.sourceTableComments[name] || '',
+    targetComment: props.targetTableComments[name] || '',
     sourceExists: props.sourceTables.includes(name),
     targetExists: props.targetTables.includes(name),
   })))
@@ -226,6 +266,11 @@ function toggleTable(name: string, checked: boolean): void {
 
 function toggleAll(checked: string | number | boolean): void {
   selectedTables.value = checked ? tableRows.value.map((row) => row.name) : []
+}
+
+function canMigrateRow(row: TableRow, requireTarget: boolean): boolean {
+  return Boolean(!props.crossEngine && !sameTarget.value && row.sourceExists
+    && (!requireTarget || row.targetExists))
 }
 
 function existenceLabel(row: TableRow): string {
@@ -354,10 +399,15 @@ function statusTagType(status?: string): 'success' | 'warning' | 'danger' | 'inf
 }
 
 .compare-actions,
-.status-badges {
+.status-badges,
+.row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.row-actions {
+  gap: 2px;
 }
 
 .status-badge {

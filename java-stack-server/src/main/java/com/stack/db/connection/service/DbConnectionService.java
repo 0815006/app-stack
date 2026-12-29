@@ -5,6 +5,7 @@ import com.stack.common.BusinessException;
 import com.stack.config.DbToolsProperties;
 import com.stack.db.connection.dto.DbConnectionDtos.ConnectionRequest;
 import com.stack.db.connection.dto.DbConnectionDtos.ConnectionResponse;
+import com.stack.db.connection.dto.DbConnectionDtos.TableInfo;
 import com.stack.db.connection.dto.DbConnectionDtos.TestResult;
 import com.stack.db.connection.entity.DbConnectionConfigEntity;
 import com.stack.db.connection.mapper.DbConnectionConfigMapper;
@@ -145,6 +146,22 @@ public class DbConnectionService {
             return dialect.listTables(connection, database);
         } catch (Exception exception) {
             throw new BusinessException(42003, "读取表清单失败: " + safeMessage(exception));
+        }
+    }
+
+    public List<TableInfo> listTableInfo(String userId, String id, String dbName) {
+        DbConnectionConfigEntity entity = requireOwned(id, userId);
+        String database = isBlank(dbName) ? entity.getDbName() : dbName;
+        if (isBlank(database)) {
+            throw new BusinessException(400, "缺少数据库名");
+        }
+        DatabaseDialect dialect = dialectRegistry.get(entity.getDialect());
+        try (Connection connection = connectionFactory.open(entity, decryptPassword(entity))) {
+            List<String> tables = dialect.listTables(connection, database);
+            java.util.Map<String, String> comments = dialect.listTableComments(connection, database);
+            return tables.stream().map(name -> new TableInfo(name, comments.getOrDefault(name, ""))).toList();
+        } catch (Exception exception) {
+            throw new BusinessException(42003, "读取表元数据失败: " + safeMessage(exception));
         }
     }
 

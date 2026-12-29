@@ -29,6 +29,11 @@ export interface DbTestResult {
   message: string
 }
 
+export interface DbTableInfo {
+  name: string
+  comment: string
+}
+
 export interface PageResponse<T> {
   items: T[]
   total: number

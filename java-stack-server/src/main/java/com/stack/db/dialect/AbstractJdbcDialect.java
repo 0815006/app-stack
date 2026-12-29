@@ -72,6 +72,19 @@ public abstract class AbstractJdbcDialect implements DatabaseDialect {
     }
 
     @Override
+    public Map<String, String> listTableComments(Connection connection, String database) throws SQLException {
+        Map<String, String> comments = new LinkedHashMap<>();
+        try (ResultSet rs = connection.getMetaData().getTables(catalog(connection, database), schema(connection, database), "%", new String[]{"TABLE"})) {
+            while (rs.next()) {
+                String name = rs.getString("TABLE_NAME");
+                String comment = rs.getString("REMARKS");
+                comments.put(name, comment == null ? "" : comment.trim());
+            }
+        }
+        return comments;
+    }
+
+    @Override
     public List<ColumnInfo> listColumns(Connection connection, String database, String table) throws SQLException {
         Set<String> primaryKeys = new LinkedHashSet<>(listPrimaryKeys(connection, database, table));
         List<ColumnInfo> columns = new ArrayList<>();

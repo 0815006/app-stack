@@ -6,8 +6,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class PostgreSqlDialect extends AbstractJdbcDialect {
 
@@ -58,6 +60,20 @@ public class PostgreSqlDialect extends AbstractJdbcDialect {
             }
         }
         return databases;
+    }
+
+    @Override
+    public Map<String, String> listTableComments(Connection connection, String database) throws SQLException {
+        Map<String, String> comments = new LinkedHashMap<>();
+        String sql = "SELECT c.relname, COALESCE(obj_description(c.oid, 'pg_class'), '') "
+                + "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                + "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')";
+        try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
+            while (rs.next()) {
+                comments.put(rs.getString(1), rs.getString(2).trim());
+            }
+        }
+        return comments;
     }
 
     @Override

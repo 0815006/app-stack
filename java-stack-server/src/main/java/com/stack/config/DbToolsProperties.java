@@ -18,7 +18,7 @@ public class DbToolsProperties {
     private Transit transit = new Transit();
     private int connectTimeoutSeconds = 10;
     private int queryTimeoutSeconds = 60;
-    private long maxImportBytes = 200L * 1024 * 1024;
+    private long maxImportBytes = 1024L * 1024 * 1024;
     private int maxConcurrentJobs = 2;
     private int sampleLimit = 20;
     private int batchSize = 500;

@@ -6,8 +6,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MySqlDialect extends AbstractJdbcDialect {
 
@@ -43,6 +45,22 @@ public class MySqlDialect extends AbstractJdbcDialect {
             }
         }
         return databases;
+    }
+
+    @Override
+    public Map<String, String> listTableComments(Connection connection, String database) throws SQLException {
+        Map<String, String> comments = new LinkedHashMap<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT TABLE_NAME, COALESCE(TABLE_COMMENT, '') FROM information_schema.TABLES "
+                        + "WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'")) {
+            statement.setString(1, database);
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    comments.put(rs.getString(1), rs.getString(2).trim());
+                }
+            }
+        }
+        return comments;
     }
 
     @Override

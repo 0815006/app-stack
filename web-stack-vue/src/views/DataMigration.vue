@@ -51,6 +51,8 @@
             :target-databases="targetDatabases"
             :source-tables="sourceTables"
             :target-tables="targetTables"
+            :source-table-comments="sourceTableComments"
+            :target-table-comments="targetTableComments"
             :source-rows="sourceRows"
             :target-rows="targetRows"
             :source-bytes="sourceBytes"
@@ -64,9 +66,11 @@
             @refresh-tables="refreshTablesForSide"
             @load-sizes="loadSizes"
             @compare="runCompare"
+            @table-action="handleTableAction"
           />
 
           <MigrationExecutePanel
+            ref="migrationPanelRef"
             :source-connection-id="sourceConnectionId"
             :source-db="sourceDb"
             :target-connection-id="targetConnectionId"
@@ -141,9 +145,10 @@ import type {
   CompareType,
   DbConnection,
   MigrationLog,
+  MigrationMode,
   MigrationResult,
 } from '@/types/db'
-import { listConnections, listDatabases, listTables } from '@/api/dbConnection'
+import { listConnections, listDatabases, listTableInfos } from '@/api/dbConnection'
 import { getBackupSize } from '@/api/dbBackup'
 import { compareTables, getCompareTasks, getMigrationLogs } from '@/api/dbMigration'
 import ConnectionManager from '@/components/db/ConnectionManager.vue'
@@ -166,6 +171,7 @@ const sourceConnectionId = ref('')
 const sourceDb = ref('')
 const sourceDatabases = ref<string[]>([])
 const sourceTables = ref<string[]>([])
+const sourceTableComments = ref<Record<string, string>>({})
 const sourceRows = ref<Record<string, number | undefined>>({})
 const sourceBytes = ref<Record<string, number | undefined>>({})
 
@@ -173,6 +179,7 @@ const targetConnectionId = ref('')
 const targetDb = ref('')
 const targetDatabases = ref<string[]>([])
 const targetTables = ref<string[]>([])
+const targetTableComments = ref<Record<string, string>>({})
 const targetRows = ref<Record<string, number | undefined>>({})
 const targetBytes = ref<Record<string, number | undefined>>({})
 
@@ -181,6 +188,7 @@ const results = ref<Partial<Record<CompareType, CompareResponse>>>({})
 const busyType = ref<CompareType | ''>('')
 const tasks = ref<CompareTask[]>([])
 const migrationLogs = ref<MigrationLog[]>([])
+const migrationPanelRef = ref<{ startTableAction: (table: string, mode: MigrationMode) => Promise<void> } | null>(null)
 
 const sourceConnection = computed(() => connections.value.find((item) => item.id === sourceConnectionId.value))
 const targetConnection = computed(() => connections.value.find((item) => item.id === targetConnectionId.value))
@@ -213,12 +221,14 @@ async function handleConnectionChange(side: Side): Promise<void> {
   if (side === 'source') {
     sourceDatabases.value = []
     sourceTables.value = []
+    sourceTableComments.value = {}
     sourceRows.value = {}
     sourceBytes.value = {}
     sourceDb.value = connection?.dbName || ''
   } else {
     targetDatabases.value = []
     targetTables.value = []
+    targetTableComments.value = {}
     targetRows.value = {}
     targetBytes.value = {}
     targetDb.value = connection?.dbName || ''
@@ -248,11 +258,15 @@ async function refreshDatabases(side: Side): Promise<void> {
 
 async function refreshTablesForSide(side: Side): Promise<void> {
   if (side === 'source') {
-    sourceTables.value = sourceConnectionId.value && sourceDb.value
-      ? await listTables(sourceConnectionId.value, sourceDb.value) : []
+    const infos = sourceConnectionId.value && sourceDb.value
+      ? await listTableInfos(sourceConnectionId.value, sourceDb.value) : []
+    sourceTables.value = infos.map((item) => item.name)
+    sourceTableComments.value = Object.fromEntries(infos.map((item) => [item.name, item.comment]))
   } else {
-    targetTables.value = targetConnectionId.value && targetDb.value
-      ? await listTables(targetConnectionId.value, targetDb.value) : []
+    const infos = targetConnectionId.value && targetDb.value
+      ? await listTableInfos(targetConnectionId.value, targetDb.value) : []
+    targetTables.value = infos.map((item) => item.name)
+    targetTableComments.value = Object.fromEntries(infos.map((item) => [item.name, item.comment]))
   }
   const union = Array.from(new Set([...sourceTables.value, ...targetTables.value])).sort((a, b) => a.localeCompare(b))
   selectedTables.value = union
@@ -289,6 +303,10 @@ async function runCompare(type: CompareType): Promise<void> {
   } finally {
     busyType.value = ''
   }
+}
+
+async function handleTableAction(table: string, mode: MigrationMode): Promise<void> {
+  await migrationPanelRef.value?.startTableAction(table, mode)
 }
 
 function buildCompareRequest(): CompareRequest {

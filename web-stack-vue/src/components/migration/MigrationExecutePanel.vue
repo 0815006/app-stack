@@ -106,6 +106,7 @@ const confirmOpen = ref(false)
 const precheck = ref<PrecheckResponse | null>(null)
 const dropText = ref('')
 const result = ref<MigrationResult | null>(null)
+const operationTables = ref<string[]>([])
 
 const requiresDrop = computed(() => mode.value !== 'DATA')
 const hasBlocked = computed(() => Boolean(precheck.value?.items.some((item) => item.action === 'BLOCKED')))
@@ -125,6 +126,18 @@ const resultDescription = computed(() => {
 })
 
 async function startPrecheck(): Promise<void> {
+  operationTables.value = [...props.selectedTables]
+  await runPrecheck()
+}
+
+async function startTableAction(table: string, nextMode: MigrationMode): Promise<void> {
+  if (prechecking.value || running.value) return
+  mode.value = nextMode
+  operationTables.value = [table]
+  await runPrecheck()
+}
+
+async function runPrecheck(): Promise<void> {
   prechecking.value = true
   try {
     precheck.value = await precheckMigration(buildRequest())
@@ -159,7 +172,7 @@ function buildRequest() {
     sourceDb: props.sourceDb,
     targetConnectionId: props.targetConnectionId,
     targetDb: props.targetDb,
-    tables: props.selectedTables,
+    tables: operationTables.value,
     mode: mode.value,
   }
 }
@@ -173,6 +186,8 @@ function actionType(action: string): 'danger' | 'success' | 'warning' | 'info' {
   if (action === 'CREATE' || action === 'INSERT_DATA') return 'success'
   return 'info'
 }
+
+defineExpose({ startTableAction })
 </script>
 
 <style scoped>

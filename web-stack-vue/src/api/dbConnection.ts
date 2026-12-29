@@ -1,6 +1,6 @@
 import { http } from '@/utils/request'
 import { encryptDbPassword } from '@/utils/dbCrypto'
-import type { DbConnection, DbConnectionInput, DbSecretPurpose, DbTestResult } from '@/types/db'
+import type { DbConnection, DbConnectionInput, DbSecretPurpose, DbTableInfo, DbTestResult } from '@/types/db'
 
 interface ConnectionPayload {
   alias: string
@@ -73,4 +73,8 @@ export function listDatabases(id: string): Promise<string[]> {
 
 export function listTables(id: string, dbName: string): Promise<string[]> {
   return http.get<string[]>(`/db/connections/${encodeURIComponent(id)}/tables`, { params: { dbName } })
+}
+
+export function listTableInfos(id: string, dbName: string): Promise<DbTableInfo[]> {
+  return http.get<DbTableInfo[]>(`/db/connections/${encodeURIComponent(id)}/table-info`, { params: { dbName } })
 }

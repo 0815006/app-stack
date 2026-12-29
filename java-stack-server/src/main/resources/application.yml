@@ -12,7 +12,7 @@ stack:
       rsa-private-key: ${stack.auth.transit.rsa-private-key}
     connect-timeout-seconds: 10
     query-timeout-seconds: 60
-    max-import-bytes: 209715200
+    max-import-bytes: 1073741824
     max-concurrent-jobs: 2
     sample-limit: 20
     batch-size: 500
@@ -24,6 +24,10 @@ server:
 spring:
   application:
     name: java-stack-server
+  servlet:
+    multipart:
+      max-file-size: 1GB
+      max-request-size: 1GB
   threads:
     virtual:
       enabled: true

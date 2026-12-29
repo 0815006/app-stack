@@ -3,6 +3,7 @@ package com.stack.db.dialect;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 数据库方言：负责 URL、标识符、元数据读取与建表语句生成。
@@ -22,6 +23,8 @@ public interface DatabaseDialect {
     List<String> listDatabases(Connection connection) throws SQLException;
 
     List<String> listTables(Connection connection, String database) throws SQLException;
+
+    Map<String, String> listTableComments(Connection connection, String database) throws SQLException;
 
     List<String> listExtraObjects(Connection connection, String database, String objectType) throws SQLException;
 

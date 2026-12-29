@@ -4,6 +4,7 @@ import com.stack.auth.security.CurrentUserContext;
 import com.stack.common.Result;
 import com.stack.db.connection.dto.DbConnectionDtos.ConnectionRequest;
 import com.stack.db.connection.dto.DbConnectionDtos.ConnectionResponse;
+import com.stack.db.connection.dto.DbConnectionDtos.TableInfo;
 import com.stack.db.connection.dto.DbConnectionDtos.TestResult;
 import com.stack.db.connection.service.DbConnectionService;
 import jakarta.validation.Valid;
@@ -68,5 +69,10 @@ public class DbConnectionController {
     @GetMapping("/{id}/tables")
     public Result<List<String>> tables(@PathVariable String id, @RequestParam(required = false) String dbName) {
         return Result.success(service.listTables(CurrentUserContext.requireUserId(), id, dbName));
+    }
+
+    @GetMapping("/{id}/table-info")
+    public Result<List<TableInfo>> tableInfo(@PathVariable String id, @RequestParam(required = false) String dbName) {
+        return Result.success(service.listTableInfo(CurrentUserContext.requireUserId(), id, dbName));
     }
 }

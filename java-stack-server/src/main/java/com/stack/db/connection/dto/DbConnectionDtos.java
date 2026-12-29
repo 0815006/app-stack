@@ -42,6 +42,6 @@ public final class DbConnectionDtos {
     public record TestResult(boolean success, String message) {
     }
 
-    public record TableInfo(String name) {
+    public record TableInfo(String name, String comment) {
     }
 }
