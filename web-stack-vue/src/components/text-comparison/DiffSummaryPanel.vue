@@ -142,7 +142,7 @@ const emit = defineEmits<{
   (e: 'toggle', collapsed: boolean): void
 }>()
 
-const isCollapsed = ref(false)
+const isCollapsed = ref(true)
 const activeTab = ref('original')
 
 function toggleCollapse(): void {
