@@ -69,6 +69,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '加密解密' },
       },
       {
+        path: 'text-comparison',
+        name: 'TextComparison',
+        component: () => import('@/views/TextComparison.vue'),
+        meta: { title: '文本比对' },
+      },
+      {
+        path: 'json-to-excel',
+        name: 'JsonToExcel',
+        component: () => import('@/views/JsonToExcel.vue'),
+        meta: { title: 'JSON 转 Excel' },
+      },
+      {
         path: 'db-tools/backup',
         name: 'DbBackup',
         component: () => import('@/views/DbBackup.vue'),

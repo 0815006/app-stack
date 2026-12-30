@@ -57,6 +57,14 @@
           <el-icon aria-hidden="true"><Key /></el-icon>
           <template #title>加密解密</template>
         </el-menu-item>
+        <el-menu-item index="/text-comparison">
+          <el-icon aria-hidden="true"><DocumentCopy /></el-icon>
+          <template #title>文本比对</template>
+        </el-menu-item>
+        <el-menu-item index="/json-to-excel">
+          <el-icon aria-hidden="true"><Files /></el-icon>
+          <template #title>JSON 转 Excel</template>
+        </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
             <el-icon aria-hidden="true"><Coin /></el-icon>
@@ -86,6 +94,8 @@ import {
   Collection,
   DataAnalysis,
   Document,
+  DocumentCopy,
+  Files,
   Grid,
   HomeFilled,
   Key,
