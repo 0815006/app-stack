@@ -70,17 +70,25 @@ export interface BackupLog {
   createTime: string
 }
 
+export interface AnalyzeTable {
+  table: string
+  rows: number
+  created: boolean
+}
+
 export interface AnalyzeFile {
   fileName: string
   bytes: number
   insertCount: number
-  tables: string[]
+  rowCount: number
+  tables: AnalyzeTable[]
 }
 
 export interface AnalyzeResponse {
   files: AnalyzeFile[]
   totalBytes: number
   totalInserts: number
+  totalRows: number
 }
 
 export interface ImportResult {

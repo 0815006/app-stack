@@ -129,6 +129,10 @@
   min-width: 0;
 }
 
+.inline-control.connection-control .el-select {
+  max-width: 280px;
+}
+
 .option-group {
   display: grid;
   gap: 8px;
@@ -137,6 +141,32 @@
 .option-group--split {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
+}
+
+.size-stat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.size-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.size-summary {
+  margin-left: auto;
+  color: var(--color-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.size-stat-actions .el-button + .el-button {
+  margin-left: 0;
 }
 
 .card-footer {

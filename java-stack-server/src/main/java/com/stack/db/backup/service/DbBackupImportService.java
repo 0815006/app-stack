@@ -5,6 +5,7 @@ import com.stack.config.DbToolsProperties;
 import com.stack.db.backup.SqlScriptSplitter;
 import com.stack.db.backup.dto.DbBackupDtos.AnalyzeFile;
 import com.stack.db.backup.dto.DbBackupDtos.AnalyzeResponse;
+import com.stack.db.backup.dto.DbBackupDtos.AnalyzeTable;
 import com.stack.db.backup.dto.DbBackupDtos.ImportResult;
 import com.stack.db.backup.entity.DbBackupTransferLogEntity;
 import com.stack.db.connection.entity.DbConnectionConfigEntity;
@@ -24,10 +25,10 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,10 +60,12 @@ public class DbBackupImportService {
         List<AnalyzeFile> items = new ArrayList<>();
         long totalBytes = 0;
         long totalInserts = 0;
+        long totalRows = 0;
         for (MultipartFile file : files) {
             validateFile(file);
             long inserts = 0;
-            Set<String> tables = new LinkedHashSet<>();
+            long fileRows = 0;
+            Map<String, TableAnalysis> tables = new LinkedHashMap<>();
             try (InputStreamReader reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
                 long[] counter = {0};
                 SqlScriptSplitter.read(reader, statement -> {
@@ -71,23 +74,151 @@ public class DbBackupImportService {
                         counter[0]++;
                         Matcher matcher = INSERT_TABLE.matcher(statement.trim());
                         if (matcher.find()) {
-                            tables.add(matcher.group(1));
+                            long rows = countInsertRows(statement);
+                            TableAnalysis table = tables.computeIfAbsent(matcher.group(1), ignored -> new TableAnalysis());
+                            table.rows += rows;
                         }
                     }
                     Matcher create = CREATE_TABLE.matcher(statement);
                     if (create.find()) {
-                        tables.add(create.group(1));
+                        tables.computeIfAbsent(create.group(1), ignored -> new TableAnalysis()).created = true;
                     }
                 });
                 inserts = counter[0];
             } catch (Exception exception) {
                 throw new BusinessException(43010, "分析文件失败: " + file.getOriginalFilename() + ": " + safeMessage(exception));
             }
-            items.add(new AnalyzeFile(file.getOriginalFilename(), file.getSize(), inserts, new ArrayList<>(tables)));
+            List<AnalyzeTable> tableItems = new ArrayList<>();
+            for (Map.Entry<String, TableAnalysis> entry : tables.entrySet()) {
+                tableItems.add(new AnalyzeTable(entry.getKey(), entry.getValue().rows, entry.getValue().created));
+                fileRows += entry.getValue().rows;
+            }
+            items.add(new AnalyzeFile(file.getOriginalFilename(), file.getSize(), inserts, fileRows, tableItems));
             totalBytes += file.getSize();
             totalInserts += inserts;
+            totalRows += fileRows;
         }
-        return new AnalyzeResponse(items, totalBytes, totalInserts);
+        return new AnalyzeResponse(items, totalBytes, totalInserts, totalRows);
+    }
+
+    static long countInsertRows(String statement) {
+        int valuesIndex = findKeywordOutsideQuotes(statement, "VALUES");
+        if (valuesIndex < 0) {
+            return 1;
+        }
+        long rows = 0;
+        int depth = 0;
+        boolean inSingle = false;
+        boolean inDouble = false;
+        boolean inBacktick = false;
+        for (int i = valuesIndex + "VALUES".length(); i < statement.length(); i++) {
+            char c = statement.charAt(i);
+            if (inSingle) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '\'') {
+                    if (i + 1 < statement.length() && statement.charAt(i + 1) == '\'') {
+                        i++;
+                    } else {
+                        inSingle = false;
+                    }
+                }
+                continue;
+            }
+            if (inDouble) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    if (i + 1 < statement.length() && statement.charAt(i + 1) == '"') {
+                        i++;
+                    } else {
+                        inDouble = false;
+                    }
+                }
+                continue;
+            }
+            if (inBacktick) {
+                if (c == '`') {
+                    inBacktick = false;
+                }
+                continue;
+            }
+            if (c == '\'') {
+                inSingle = true;
+            } else if (c == '"') {
+                inDouble = true;
+            } else if (c == '`') {
+                inBacktick = true;
+            } else if (c == '(') {
+                if (depth == 0) {
+                    rows++;
+                }
+                depth++;
+            } else if (c == ')' && depth > 0) {
+                depth--;
+            }
+        }
+        return rows > 0 ? rows : 1;
+    }
+
+    private static int findKeywordOutsideQuotes(String sql, String keyword) {
+        boolean inSingle = false;
+        boolean inDouble = false;
+        boolean inBacktick = false;
+        for (int i = 0; i <= sql.length() - keyword.length(); i++) {
+            char c = sql.charAt(i);
+            if (inSingle) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '\'') {
+                    if (i + 1 < sql.length() && sql.charAt(i + 1) == '\'') {
+                        i++;
+                    } else {
+                        inSingle = false;
+                    }
+                }
+                continue;
+            }
+            if (inDouble) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    if (i + 1 < sql.length() && sql.charAt(i + 1) == '"') {
+                        i++;
+                    } else {
+                        inDouble = false;
+                    }
+                }
+                continue;
+            }
+            if (inBacktick) {
+                if (c == '`') {
+                    inBacktick = false;
+                }
+                continue;
+            }
+            if (c == '\'') {
+                inSingle = true;
+            } else if (c == '"') {
+                inDouble = true;
+            } else if (c == '`') {
+                inBacktick = true;
+            } else if (sql.regionMatches(true, i, keyword, 0, keyword.length())
+                    && (i == 0 || !isIdentifierPart(sql.charAt(i - 1)))
+                    && (i + keyword.length() == sql.length() || !isIdentifierPart(sql.charAt(i + keyword.length())))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isIdentifierPart(char value) {
+        return Character.isLetterOrDigit(value) || value == '_' || value == '$';
+    }
+
+    private static final class TableAnalysis {
+        private long rows;
+        private boolean created;
     }
 
     public ImportResult importFiles(String userId, String connectionId, String mode, String targetDbName,

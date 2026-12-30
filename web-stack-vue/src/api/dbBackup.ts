@@ -17,48 +17,16 @@ export interface BackupExportRequest {
   includeIndexes: boolean
 }
 
-interface SavePickerWindow extends Window {
-  showSaveFilePicker?: (options: { suggestedName: string; types: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<{
-    createWritable: () => Promise<{
-      write: (data: Uint8Array | Blob | string) => Promise<void>
-      close: () => Promise<void>
-    }>
-  }>
-}
-
 async function consumeDownload(response: Response, fileName: string): Promise<void> {
-  const picker = (window as SavePickerWindow).showSaveFilePicker
-  if (picker && response.body) {
-    const handle = await picker({
-      suggestedName: fileName,
-      types: [{ description: 'SQL 脚本', accept: { 'application/sql': ['.sql'] } }],
-    })
-    const writable = await handle.createWritable()
-    const reader = response.body.getReader()
-    try {
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) {
-          break
-        }
-        if (value) {
-          await writable.write(value)
-        }
-      }
-      await writable.close()
-    } catch (error) {
-      await reader.cancel()
-      throw error
-    }
-    return
-  }
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
+  document.body.appendChild(link)
   link.click()
-  URL.revokeObjectURL(url)
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 export async function exportBackup(request: BackupExportRequest): Promise<void> {

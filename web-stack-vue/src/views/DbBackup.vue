@@ -11,7 +11,6 @@
             </button>
           </el-tooltip>
         </div>
-        <p class="tool-description">导入不覆盖 · 流式导出 · 密码双层保护</p>
       </div>
       <ConnectionManager
         v-model="managerConnectionId"

@@ -1,7 +1,7 @@
 <template>
   <section class="migration-panel">
     <div class="migration-copy">
-      <strong>执行迁移</strong>
+      <strong>批量执行迁移</strong>
       <p>结构与结构+数据会先删除目标中同名表再重建；仅数据迁移只允许写入空表。</p>
     </div>
     <div class="migration-controls">

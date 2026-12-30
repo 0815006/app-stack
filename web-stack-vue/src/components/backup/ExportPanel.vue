@@ -3,7 +3,6 @@
     <header class="db-card-header">
       <div>
         <h2><el-icon><Download /></el-icon> 导出数据库</h2>
-        <p>生成 SQL 文件并由浏览器直接保存，不在服务端留存。</p>
       </div>
       <el-tag type="info" effect="plain">导出</el-tag>
     </header>
@@ -12,14 +11,19 @@
       <div class="field-row">
         <div class="field-grow">
           <label>数据库连接</label>
-          <el-select v-model="connectionId" class="full-width" placeholder="请选择连接" @change="handleConnectionChange">
-            <el-option v-for="item in connections" :key="item.id" :label="item.alias" :value="item.id" />
-          </el-select>
+          <div class="inline-control connection-control">
+            <el-select v-model="connectionId" class="full-width" placeholder="请选择连接" @change="handleConnectionChange">
+              <el-option v-for="item in connections" :key="item.id" :label="item.alias" :value="item.id" />
+            </el-select>
+            <el-tooltip :content="statusState === 'ok' ? '连接正常' : statusState === 'error' ? '连接失败' : statusState === 'checking' ? '检测中' : '未检测'" placement="top">
+              <ConnectionStatusDot :state="statusState" />
+            </el-tooltip>
+          </div>
         </div>
         <div class="field-grow">
           <label>数据库</label>
           <div class="inline-control">
-            <el-select v-model="selectedDb" class="full-width" filterable placeholder="选择数据库" @change="loadTables">
+            <el-select v-model="selectedDb" class="full-width" filterable placeholder="选择数据库" @change="handleDatabaseChange">
               <el-option v-for="name in databases" :key="name" :label="name" :value="name" />
             </el-select>
             <el-tooltip content="刷新库列表">
@@ -56,15 +60,25 @@
         </el-checkbox-group>
       </div>
 
-      <div class="option-group option-group--split">
-        <div>
-          <label class="group-title">行数统计方式</label>
-          <el-radio-group v-model="statMode">
-            <el-radio-button value="ESTIMATE">快速估算</el-radio-button>
-            <el-radio-button value="EXACT">精确统计</el-radio-button>
-          </el-radio-group>
+      <div class="option-group">
+        <label class="group-title">统计数据量</label>
+        <div class="size-stat-row">
+          <div class="size-stat-actions">
+            <el-button
+              :disabled="!canOperate || !ready || Boolean(sizing)"
+              :loading="sizing === 'ESTIMATE'"
+              @click="calculateSize('ESTIMATE')"
+            >快速估算</el-button>
+            <el-button
+              :disabled="!canOperate || !ready || Boolean(sizing)"
+              :loading="sizing === 'EXACT'"
+              @click="calculateSize('EXACT')"
+            >精确统计</el-button>
+          </div>
+          <span v-if="sizeSummaryVisible" class="size-summary" role="status" aria-atomic="true">
+            {{ sizeSummary }}
+          </span>
         </div>
-        <el-button :disabled="!canOperate" :loading="sizing" @click="calculateSize">统计数据量</el-button>
       </div>
 
       <div v-if="sizeItems.length" class="size-list">
@@ -79,7 +93,7 @@
       <div class="field-block">
         <div class="field-heading">
           <label>附加对象</label>
-          <el-button link :disabled="!canOperate" :loading="exportingExtra" @click="exportExtras">导出所选对象</el-button>
+          <el-button link :disabled="!canOperate || !ready || !extraTypes.length" :loading="exportingExtra" @click="exportExtras">导出附加对象</el-button>
         </div>
         <el-checkbox-group v-model="extraTypes">
           <el-checkbox value="VIEW">视图</el-checkbox>
@@ -91,7 +105,7 @@
 
       <div class="card-footer">
         <span class="selection-summary">{{ scopeSummary }}</span>
-        <el-button type="primary" :icon="Download" :disabled="!canOperate" :loading="exporting" @click="exportDatabase">
+        <el-button type="primary" :icon="Download" :disabled="!canOperate || !ready" :loading="exporting" @click="exportDatabase">
           导出 SQL
         </el-button>
       </div>
@@ -104,7 +118,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Download, Refresh } from '@element-plus/icons-vue'
 import type { DbConnection, TableSize } from '@/types/db'
-import { listDatabases, listTables } from '@/api/dbConnection'
+import { listDatabases, listTables, testConnection } from '@/api/dbConnection'
+import ConnectionStatusDot from '@/components/db/ConnectionStatusDot.vue'
 import { exportBackup, exportExtraObjects, getBackupSize } from '@/api/dbBackup'
 
 const props = defineProps<{ connections: DbConnection[] }>()
@@ -116,14 +131,15 @@ const tables = ref<string[]>([])
 const selectedTables = ref<string[]>([])
 const wholeDb = ref(true)
 const contentParts = ref<string[]>(['structure', 'data', 'indexes'])
-const extraTypes = ref<string[]>(['VIEW', 'PROCEDURE', 'TRIGGER', 'FUNCTION'])
-const statMode = ref<'ESTIMATE' | 'EXACT'>('ESTIMATE')
+const extraTypes = ref<string[]>([])
 const sizeItems = ref<TableSize[]>([])
+const sizeSummaryVisible = ref(false)
 const loadingDatabases = ref(false)
 const loadingTables = ref(false)
-const sizing = ref(false)
+const sizing = ref<'' | 'ESTIMATE' | 'EXACT'>('')
 const exporting = ref(false)
 const exportingExtra = ref(false)
+const statusState = ref<'checking' | 'ok' | 'error' | 'unknown'>('unknown')
 
 const canOperate = computed(() => Boolean(connectionId.value && selectedDb.value && contentParts.value.length
   && (wholeDb.value || selectedTables.value.length)))
@@ -133,6 +149,12 @@ const scopeSummary = computed(() => {
   }
   return wholeDb.value ? '整库导出为单个 SQL 文件' : `已选择 ${selectedTables.value.length} 张表`
 })
+const ready = computed(() => statusState.value === 'ok')
+const sizeSummary = computed(() => {
+  const rows = sizeItems.value.reduce<number>((sum, item) => sum + (item.rows ?? 0), 0)
+  const bytes = sizeItems.value.reduce<number>((sum, item) => sum + (item.bytes ?? 0), 0)
+  return `汇总：${rows.toLocaleString()} 行 · ${formatBytes(bytes)}`
+})
 
 watch(() => props.connections, (items) => {
   if (!items.some((item) => item.id === connectionId.value)) {
@@ -141,15 +163,47 @@ watch(() => props.connections, (items) => {
   }
 }, { immediate: true })
 
+watch([wholeDb, selectedTables], () => {
+  sizeItems.value = []
+  sizeSummaryVisible.value = false
+}, { deep: true })
+
 async function handleConnectionChange(): Promise<void> {
   selectedDb.value = props.connections.find((item) => item.id === connectionId.value)?.dbName || ''
   selectedTables.value = []
   sizeItems.value = []
+  sizeSummaryVisible.value = false
   await loadDatabases()
+}
+
+async function handleDatabaseChange(): Promise<void> {
+  sizeItems.value = []
+  sizeSummaryVisible.value = false
+  await loadTables()
+}
+
+async function checkConnection(): Promise<void> {
+  if (!connectionId.value) {
+    statusState.value = 'unknown'
+    return
+  }
+  statusState.value = 'checking'
+  try {
+    const result = await testConnection(connectionId.value)
+    statusState.value = result.success ? 'ok' : 'error'
+  } catch {
+    statusState.value = 'error'
+  }
 }
 
 async function loadDatabases(): Promise<void> {
   if (!connectionId.value) {
+    databases.value = []
+    statusState.value = 'unknown'
+    return
+  }
+  await checkConnection()
+  if (statusState.value !== 'ok') {
     databases.value = []
     return
   }
@@ -179,19 +233,21 @@ async function loadTables(): Promise<void> {
   }
 }
 
-async function calculateSize(): Promise<void> {
-  sizing.value = true
+async function calculateSize(mode: 'ESTIMATE' | 'EXACT'): Promise<void> {
+  sizing.value = mode
+  sizeSummaryVisible.value = false
   try {
     const response = await getBackupSize({
       connectionId: connectionId.value,
       dbName: selectedDb.value,
       tables: wholeDb.value ? [] : selectedTables.value,
-      mode: statMode.value,
+      mode,
     })
     sizeItems.value = response.items
+    sizeSummaryVisible.value = true
     ElMessage.success(response.mode === 'EXACT' ? '精确统计完成' : '估算完成')
   } finally {
-    sizing.value = false
+    sizing.value = ''
   }
 }
 

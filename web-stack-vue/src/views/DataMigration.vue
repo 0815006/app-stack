@@ -11,7 +11,6 @@
             </button>
           </el-tooltip>
         </div>
-        <p class="tool-description">同引擎校验 · 结构迁移先删后建需确认 · 密码双层保护</p>
       </div>
       <ConnectionManager
         v-model="managerConnectionId"
@@ -35,7 +34,6 @@
         <header class="db-card-header">
           <div>
             <h2>源库 / 目标库与表清单</h2>
-            <p>结构、行数与完整数据比对只读执行；迁移动作必须通过预检确认。</p>
           </div>
           <el-tag type="info" effect="plain">同引擎迁移</el-tag>
         </header>
@@ -55,6 +53,8 @@
             :target-table-comments="targetTableComments"
             :source-rows="sourceRows"
             :target-rows="targetRows"
+            :source-status="sourceStatus"
+            :target-status="targetStatus"
             :source-bytes="sourceBytes"
             :target-bytes="targetBytes"
             :results="results"
@@ -144,11 +144,12 @@ import type {
   CompareTask,
   CompareType,
   DbConnection,
+  DbTableInfo,
   MigrationLog,
   MigrationMode,
   MigrationResult,
 } from '@/types/db'
-import { listConnections, listDatabases, listTableInfos } from '@/api/dbConnection'
+import { listConnections, listDatabases, listTableInfos, testConnection } from '@/api/dbConnection'
 import { getBackupSize } from '@/api/dbBackup'
 import { compareTables, getCompareTasks, getMigrationLogs } from '@/api/dbMigration'
 import ConnectionManager from '@/components/db/ConnectionManager.vue'
@@ -174,6 +175,7 @@ const sourceTables = ref<string[]>([])
 const sourceTableComments = ref<Record<string, string>>({})
 const sourceRows = ref<Record<string, number | undefined>>({})
 const sourceBytes = ref<Record<string, number | undefined>>({})
+const sourceStatus = ref<'checking' | 'ok' | 'error' | 'unknown'>('unknown')
 
 const targetConnectionId = ref('')
 const targetDb = ref('')
@@ -182,6 +184,7 @@ const targetTables = ref<string[]>([])
 const targetTableComments = ref<Record<string, string>>({})
 const targetRows = ref<Record<string, number | undefined>>({})
 const targetBytes = ref<Record<string, number | undefined>>({})
+const targetStatus = ref<'checking' | 'ok' | 'error' | 'unknown'>('unknown')
 
 const selectedTables = ref<string[]>([])
 const results = ref<Partial<Record<CompareType, CompareResponse>>>({})
@@ -210,13 +213,14 @@ async function loadConnections(): Promise<void> {
     if (!connections.value.some((item) => item.id === targetConnectionId.value)) {
       targetConnectionId.value = connections.value[1]?.id || ''
     }
-    await Promise.all([handleConnectionChange('source'), handleConnectionChange('target')])
+    await Promise.all([handleConnectionChange('source', true), handleConnectionChange('target', true)])
+    await refreshTablesForBothSides()
   } finally {
     loadingConnections.value = false
   }
 }
 
-async function handleConnectionChange(side: Side): Promise<void> {
+async function handleConnectionChange(side: Side, deferTableRefresh = false): Promise<void> {
   const connection = side === 'source' ? sourceConnection.value : targetConnection.value
   if (side === 'source') {
     sourceDatabases.value = []
@@ -224,6 +228,7 @@ async function handleConnectionChange(side: Side): Promise<void> {
     sourceTableComments.value = {}
     sourceRows.value = {}
     sourceBytes.value = {}
+    sourceStatus.value = 'unknown'
     sourceDb.value = connection?.dbName || ''
   } else {
     targetDatabases.value = []
@@ -231,15 +236,48 @@ async function handleConnectionChange(side: Side): Promise<void> {
     targetTableComments.value = {}
     targetRows.value = {}
     targetBytes.value = {}
+    targetStatus.value = 'unknown'
     targetDb.value = connection?.dbName || ''
   }
-  await refreshDatabases(side)
+  await checkConnection(side)
+  if (side === 'source' ? sourceStatus.value === 'ok' : targetStatus.value === 'ok') {
+    await refreshDatabases(side, !deferTableRefresh)
+  }
 }
 
-async function refreshDatabases(side: Side): Promise<void> {
+async function checkConnection(side: Side): Promise<void> {
   const connectionId = side === 'source' ? sourceConnectionId.value : targetConnectionId.value
   if (!connectionId) return
-  const databases = await listDatabases(connectionId)
+  if (side === 'source') {
+    sourceStatus.value = 'checking'
+  } else {
+    targetStatus.value = 'checking'
+  }
+  try {
+    const result = await testConnection(connectionId)
+    if (side === 'source') {
+      sourceStatus.value = result.success ? 'ok' : 'error'
+    } else {
+      targetStatus.value = result.success ? 'ok' : 'error'
+    }
+  } catch {
+    if (side === 'source') {
+      sourceStatus.value = 'error'
+    } else {
+      targetStatus.value = 'error'
+    }
+  }
+}
+
+async function refreshDatabases(side: Side, refreshTables = true): Promise<void> {
+  const connectionId = side === 'source' ? sourceConnectionId.value : targetConnectionId.value
+  if (!connectionId) return
+  let databases: string[] = []
+  try {
+    databases = await listDatabases(connectionId)
+  } catch {
+    databases = []
+  }
   if (side === 'source') {
     sourceDatabases.value = databases
     if (!databases.includes(sourceDb.value)) {
@@ -253,23 +291,44 @@ async function refreshDatabases(side: Side): Promise<void> {
         ? targetConnection.value?.dbName || '' : databases[0] || ''
     }
   }
-  await refreshTablesForSide(side)
+  if (refreshTables) await refreshTablesForSide(side)
 }
 
-async function refreshTablesForSide(side: Side): Promise<void> {
+async function fetchTableInfos(side: Side): Promise<DbTableInfo[]> {
+  const connectionId = side === 'source' ? sourceConnectionId.value : targetConnectionId.value
+  const dbName = side === 'source' ? sourceDb.value : targetDb.value
+  if (!connectionId || !dbName) return []
+  try {
+    return await listTableInfos(connectionId, dbName)
+  } catch {
+    return []
+  }
+}
+
+function applyTableInfos(side: Side, infos: DbTableInfo[]): void {
   if (side === 'source') {
-    const infos = sourceConnectionId.value && sourceDb.value
-      ? await listTableInfos(sourceConnectionId.value, sourceDb.value) : []
     sourceTables.value = infos.map((item) => item.name)
     sourceTableComments.value = Object.fromEntries(infos.map((item) => [item.name, item.comment]))
   } else {
-    const infos = targetConnectionId.value && targetDb.value
-      ? await listTableInfos(targetConnectionId.value, targetDb.value) : []
     targetTables.value = infos.map((item) => item.name)
     targetTableComments.value = Object.fromEntries(infos.map((item) => [item.name, item.comment]))
   }
-  const union = Array.from(new Set([...sourceTables.value, ...targetTables.value])).sort((a, b) => a.localeCompare(b))
-  selectedTables.value = union
+}
+
+function selectSourceTables(): void {
+  selectedTables.value = Array.from(new Set(sourceTables.value)).sort((a, b) => a.localeCompare(b))
+}
+
+async function refreshTablesForSide(side: Side): Promise<void> {
+  applyTableInfos(side, await fetchTableInfos(side))
+  selectSourceTables()
+}
+
+async function refreshTablesForBothSides(): Promise<void> {
+  const [sourceInfos, targetInfos] = await Promise.all([fetchTableInfos('source'), fetchTableInfos('target')])
+  applyTableInfos('source', sourceInfos)
+  applyTableInfos('target', targetInfos)
+  selectSourceTables()
 }
 
 async function loadSizes(side: Side): Promise<void> {

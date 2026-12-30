@@ -38,9 +38,12 @@ public final class DbBackupDtos {
     public record ImportResult(int files, int objects, long rows, long durationMs, List<String> warnings) {
     }
 
-    public record AnalyzeFile(String fileName, long bytes, long insertCount, List<String> tables) {
+    public record AnalyzeTable(String table, long rows, boolean created) {
     }
 
-    public record AnalyzeResponse(List<AnalyzeFile> files, long totalBytes, long totalInserts) {
+    public record AnalyzeFile(String fileName, long bytes, long insertCount, long rowCount, List<AnalyzeTable> tables) {
+    }
+
+    public record AnalyzeResponse(List<AnalyzeFile> files, long totalBytes, long totalInserts, long totalRows) {
     }
 }

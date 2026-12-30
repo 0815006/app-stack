@@ -80,12 +80,18 @@ public class DbBackupExportService {
         }
     }
 
-    public void export(String userId, ExportRequest request, OutputStream out) {
+    public String exportFileName(String userId, ExportRequest request) {
+        DbConnectionConfigEntity config = connectionService.requireOwned(request.connectionId(), userId);
+        String dbName = resolveDb(config, request.dbName());
+        boolean wholeDb = request.wholeDb() == null || request.wholeDb();
+        return buildFileName(dbName, wholeDb ? "ALL" : "PART", LocalDateTime.now());
+    }
+
+    public void export(String userId, ExportRequest request, String fileName, OutputStream out) {
         DbConnectionConfigEntity config = connectionService.requireOwned(request.connectionId(), userId);
         DatabaseDialect dialect = dialectRegistry.get(config.getDialect());
         String dbName = resolveDb(config, request.dbName());
         boolean wholeDb = request.wholeDb() == null || request.wholeDb();
-        String fileName = (wholeDb ? "DATABASE_" : "TABLE_") + dbName + "_" + LocalDateTime.now().format(FILE_TIME) + ".sql";
         DbBackupTransferLogEntity log = logService.start(userId, config.getId(), config.getAlias(), config.getDialect(),
                 dbName, "EXPORT", wholeDb ? "DATABASE" : "TABLES", null, fileName);
         long rows = 0;
@@ -122,11 +128,16 @@ public class DbBackupExportService {
         }
     }
 
-    public void exportExtra(String userId, ExportExtraRequest request, OutputStream out) {
+    public String exportExtraFileName(String userId, ExportExtraRequest request) {
+        DbConnectionConfigEntity config = connectionService.requireOwned(request.connectionId(), userId);
+        String dbName = resolveDb(config, request.dbName());
+        return buildFileName(dbName, "MORE", LocalDateTime.now());
+    }
+
+    public void exportExtra(String userId, ExportExtraRequest request, String fileName, OutputStream out) {
         DbConnectionConfigEntity config = connectionService.requireOwned(request.connectionId(), userId);
         DatabaseDialect dialect = dialectRegistry.get(config.getDialect());
         String dbName = resolveDb(config, request.dbName());
-        String fileName = "VIEW_" + dbName + "_" + LocalDateTime.now().format(FILE_TIME) + ".sql";
         DbBackupTransferLogEntity log = logService.start(userId, config.getId(), config.getAlias(), config.getDialect(),
                 dbName, "EXPORT", "EXTRA", null, fileName);
         try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));
@@ -288,6 +299,10 @@ public class DbBackupExportService {
             throw new BusinessException(400, "缺少数据库名");
         }
         return resolved;
+    }
+
+    static String buildFileName(String dbName, String scope, LocalDateTime time) {
+        return dbName + "_" + scope + "_" + time.format(FILE_TIME) + ".sql";
     }
 
     private static String safeMessage(Exception exception) {

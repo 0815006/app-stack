@@ -13,6 +13,8 @@ import com.stack.db.backup.dto.DbBackupDtos.SizeResponse;
 import com.stack.db.backup.service.DbBackupExportService;
 import com.stack.db.backup.service.DbBackupImportService;
 import com.stack.db.backup.service.DbBackupLogService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,20 +58,22 @@ public class DbBackupController {
     @PostMapping("/export")
     public ResponseEntity<StreamingResponseBody> export(@RequestBody ExportRequest request) {
         String userId = CurrentUserContext.requireUserId();
-        StreamingResponseBody body = outputStream -> exportService.export(userId, request, outputStream);
+        String fileName = exportService.exportFileName(userId, request);
+        StreamingResponseBody body = outputStream -> exportService.export(userId, request, fileName, outputStream);
         return ResponseEntity.ok()
                 .contentType(new MediaType("application", "sql", StandardCharsets.UTF_8))
-                .header("Content-Disposition", "attachment; filename=\"export.sql\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachment(fileName))
                 .body(body);
     }
 
     @PostMapping("/export-extra")
     public ResponseEntity<StreamingResponseBody> exportExtra(@RequestBody ExportExtraRequest request) {
         String userId = CurrentUserContext.requireUserId();
-        StreamingResponseBody body = outputStream -> exportService.exportExtra(userId, request, outputStream);
+        String fileName = exportService.exportExtraFileName(userId, request);
+        StreamingResponseBody body = outputStream -> exportService.exportExtra(userId, request, fileName, outputStream);
         return ResponseEntity.ok()
                 .contentType(new MediaType("application", "sql", StandardCharsets.UTF_8))
-                .header("Content-Disposition", "attachment; filename=\"extra.sql\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachment(fileName))
                 .body(body);
     }
 
@@ -90,5 +94,9 @@ public class DbBackupController {
     public Result<PageResponse<LogItem>> logs(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
                                               @RequestParam(required = false) String action) {
         return Result.success(logService.page(CurrentUserContext.requireUserId(), page, size, action));
+    }
+
+    private static String attachment(String fileName) {
+        return ContentDisposition.attachment().filename(fileName, StandardCharsets.UTF_8).build().toString();
     }
 }
