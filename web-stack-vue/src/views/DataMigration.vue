@@ -207,11 +207,11 @@ async function loadConnections(): Promise<void> {
     if (!connections.value.some((item) => item.id === managerConnectionId.value)) {
       managerConnectionId.value = ''
     }
-    if (!connections.value.some((item) => item.id === sourceConnectionId.value)) {
-      sourceConnectionId.value = connections.value[0]?.id || ''
+    if (sourceConnectionId.value && !connections.value.some((item) => item.id === sourceConnectionId.value)) {
+      sourceConnectionId.value = ''
     }
-    if (!connections.value.some((item) => item.id === targetConnectionId.value)) {
-      targetConnectionId.value = connections.value[1]?.id || ''
+    if (targetConnectionId.value && !connections.value.some((item) => item.id === targetConnectionId.value)) {
+      targetConnectionId.value = ''
     }
     await Promise.all([handleConnectionChange('source', true), handleConnectionChange('target', true)])
     await refreshTablesForBothSides()

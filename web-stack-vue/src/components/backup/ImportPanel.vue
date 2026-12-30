@@ -168,8 +168,8 @@ const analysisTableCount = computed(() => {
 })
 
 watch(() => props.connections, (items) => {
-  if (!items.some((item) => item.id === connectionId.value)) {
-    connectionId.value = items[0]?.id || ''
+  if (connectionId.value && !items.some((item) => item.id === connectionId.value)) {
+    connectionId.value = ''
     void handleConnectionChange()
   }
 }, { immediate: true })
