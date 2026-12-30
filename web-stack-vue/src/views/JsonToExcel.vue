@@ -23,6 +23,10 @@
               <el-icon aria-hidden="true"><MagicStick /></el-icon>
               示例
             </el-button>
+            <el-button type="primary" size="small" :disabled="!inputJson.trim()" :loading="analyzing" @click="analyze">
+              <el-icon aria-hidden="true"><View /></el-icon>
+              解析预览
+            </el-button>
             <el-button text size="small" @click="clearAll">
               <el-icon aria-hidden="true"><Delete /></el-icon>
               清空
@@ -120,10 +124,6 @@
             <el-icon aria-hidden="true"><DataAnalysis /></el-icon>
             Sheet 拆分预览
           </h2>
-          <el-button type="primary" size="small" :disabled="!inputJson.trim()" :loading="analyzing" @click="analyze">
-            <el-icon aria-hidden="true"><View /></el-icon>
-            解析预览
-          </el-button>
         </div>
 
         <div class="option-bar" aria-label="导出选项">
