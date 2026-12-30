@@ -67,6 +67,10 @@
             <el-icon aria-hidden="true"><Refresh /></el-icon>
             重新加载
           </el-button>
+          <el-button type="danger" plain size="small" :disabled="!hasComparisonSession" @click="clearComparison">
+            <el-icon aria-hidden="true"><Delete /></el-icon>
+            清空
+          </el-button>
           <el-button type="primary" size="small" :disabled="!rightContent" @click="showSaveDialog">
             <el-icon aria-hidden="true"><Download /></el-icon>
             保存
@@ -314,6 +318,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowRight,
   Close,
+  Delete,
   DocumentChecked,
   Download,
   Refresh,
@@ -402,6 +407,9 @@ const canSemanticDiff = computed(() => {
   return (leftType === 'json' || leftType === 'yaml') && (rightType === 'json' || rightType === 'yaml')
 })
 const isModified = computed(() => rightContent.value !== rightOriginalContent.value)
+const hasComparisonSession = computed(() => Boolean(
+  leftFileName.value || rightFileName.value || undoStack.value.length || changeLog.value.length,
+))
 const hasSyntaxTarget = computed(() => {
   const supported = new Set(['json', 'yaml'])
   return Boolean((leftContent.value && supported.has(leftFileType.value)) || (rightContent.value && supported.has(rightFileType.value)))
@@ -824,6 +832,60 @@ async function reloadRight(): Promise<void> {
   undoStack.value = []
   changeLog.value = []
   ElMessage.success('已重新加载')
+}
+
+async function clearComparison(): Promise<void> {
+  try {
+    await ElMessageBox.confirm('是否清空当前文件、比对结果和所有修改？此操作无法撤销。', '确认清空', {
+      confirmButtonText: '清空',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+
+  if (recomputeTimer) clearTimeout(recomputeTimer)
+  if (flashTimer) clearTimeout(flashTimer)
+  if (semanticFlashTimer) clearTimeout(semanticFlashTimer)
+  leftContent.value = ''
+  rightContent.value = ''
+  leftOriginalContent.value = ''
+  rightOriginalContent.value = ''
+  leftFileName.value = ''
+  rightFileName.value = ''
+  leftFileSize.value = 0
+  rightFileSize.value = 0
+  diffMode.value = 'line'
+  ignoreLineEnding.value = false
+  ignoreWhitespace.value = false
+  maskEnabled.value = false
+  alignedLines.value = []
+  displayLines.value = []
+  diffStats.value = { added: 0, deleted: 0, modified: 0, equal: 0 }
+  syntaxStatus.left = ''
+  syntaxStatus.right = ''
+  semanticOrderDiffs.value = []
+  semanticFlashIdx.value = -1
+  undoStack.value = []
+  changeLog.value = []
+  originalDiffList.value = []
+  originalDiffSnapshot.value = ''
+  editingLineIdx.value = -1
+  editBuffer.value = ''
+  isLargeFileMode.value = false
+  highlightRowIdx.value = -1
+  visibleStart.value = 0
+  visibleCount.value = 30
+  currentDiffIdx.value = -1
+  summaryCollapsed.value = true
+  leftDropActive.value = false
+  rightDropActive.value = false
+  viewportDropSide.value = ''
+  saveDialogVisible.value = false
+  saveMode.value = 'new'
+  saveNewName.value = ''
+  ElMessage.success('已清空，可重新选择文件开始比对')
 }
 
 function showSaveDialog(): void {
