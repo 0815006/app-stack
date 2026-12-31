@@ -87,6 +87,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '文本提取', requiresAuth: true },
       },
       {
+        path: 'xmind',
+        name: 'Xmind',
+        component: () => import('@/views/Xmind.vue'),
+        meta: { title: 'XMind 编辑器', requiresAuth: true },
+      },
+      {
         path: 'db-tools/backup',
         name: 'DbBackup',
         component: () => import('@/views/DbBackup.vue'),

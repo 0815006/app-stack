@@ -11,3 +11,14 @@
   ➜  Network: http://169.254.158.64:8089/
   ➜  Network: http://172.20.10.4:8089/
   ➜  press h + enter to show help
+14:47:25 [vite] (client) page reload src/router/index.ts
+14:47:25 [vite] (client) page reload src/router/index.ts
+14:47:25 [vite] (client) hmr update /src/components/Layout/Sidebar.vue, /src/styles/index.css
+14:48:22 [vite] (client) page reload src/utils/xmind.ts
+14:49:04 [vite] (client) page reload src/utils/xmind.spec.ts
+14:49:21 [vite] (client) page reload src/utils/xmind.spec.ts
+14:49:39 [vite] (client) ✨ new dependencies optimized: simple-mind-map, simple-mind-map/src/plugins/Export.js, simple-mind-map/src/plugins/ExportPDF.js, simple-mind-map/src/plugins/ExportXMind.js, simple-mind-map/src/plugins/KeyboardNavigation.js, simple-mind-map/src/plugins/Drag.js, simple-mind-map/src/plugins/Select.js, simple-mind-map/src/parse/xmind.js
+14:49:39 [vite] (client) ✨ optimized dependencies changed. reloading
+14:51:48 [vite] (client) hmr update /src/styles/index.css, /src/views/Xmind.vue
+14:52:06 [vite] (client) hmr update /src/views/Xmind.vue, /src/styles/index.css
+14:54:45 [vite] (client) hmr update /src/views/Xmind.vue, /src/styles/index.css

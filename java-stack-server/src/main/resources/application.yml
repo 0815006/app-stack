@@ -20,6 +20,9 @@ stack:
   text-extract:
     storage-root: ${STACK_EXTRACT_DATA_ROOT:D:/data/stack/text-extract}
     max-file-size-mb: 20
+  xmind:
+    storage-root: ${STACK_XMIND_DATA_ROOT:D:/data/stack/xmind}
+    max-file-size-mb: 20
 
 server:
   port: ${SERVER_PORT:8099}

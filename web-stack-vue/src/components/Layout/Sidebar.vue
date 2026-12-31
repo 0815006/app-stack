@@ -69,6 +69,10 @@
           <el-icon aria-hidden="true"><Document /></el-icon>
           <template #title>文本提取</template>
         </el-menu-item>
+        <el-menu-item index="/xmind">
+          <el-icon aria-hidden="true"><EditPen /></el-icon>
+          <template #title>XMind 编辑器</template>
+        </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
             <el-icon aria-hidden="true"><Coin /></el-icon>
@@ -99,6 +103,7 @@ import {
   DataAnalysis,
   Document,
   DocumentCopy,
+  EditPen,
   Files,
   Grid,
   HomeFilled,
