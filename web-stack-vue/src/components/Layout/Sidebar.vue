@@ -71,7 +71,7 @@
         </el-menu-item>
         <el-menu-item index="/xmind">
           <el-icon aria-hidden="true"><EditPen /></el-icon>
-          <template #title>XMind 编辑器</template>
+          <template #title>思维导图</template>
         </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
