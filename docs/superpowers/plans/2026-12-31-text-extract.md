@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **实施状态：** 2026-12-31 已按本计划完成全部 7 个任务；后端 mvn test 通过，前端 81 项测试 / 类型检查 / 构建通过；浏览器冒烟通过（登录态上传、Excel/Word 转换、删除，未登录接口 401，Flyway V9 已应用）。
+
 **Goal:** 在斯塔克工具复刻 app-aicode 的“文本提取”工具：保留原版“后端文件托管 + 前端浏览器解析”的架构优势（解析零后端成本、重依赖按需加载），但按 stack 基线重做存储与安全层——强制登录、按用户 ID 目录隔离、文件归属校验下载、删除鉴权，全部接口纳入会话与 CSRF 体系。
 
 **Architecture:** 后端新增 `textextract` 模块（Flyway 元数据表 + Service + Controller），文件落盘到 `<storage-root>/<userId>/` 用户专属目录，下载改为带归属校验的受控接口，不再使用 app-aicode 的静态资源映射；前端新增解析引擎 `src/utils/docExtract.ts`（xlsx / mammoth / turndown，动态 import 懒加载）与 `TextExtract.vue` 页面（Vue 3 `<script setup lang="ts">` 重写），接入路由与侧边栏，路由标记 `requiresAuth: true`。
@@ -128,14 +130,14 @@ public class TextExtractFileEntity {
 public interface TextExtractFileMapper extends BaseMapper<TextExtractFileEntity> {}
 ```
 
-- [ ] **Step 1:** 创建 `V9__text_extract_file.sql`，内容为上方“数据模型” DDL，逐字段补中文 COMMENT。
-- [ ] **Step 2:** 创建实体与 Mapper：实体使用 `@Data`，主键 `@TableId(type = IdType.ASSIGN_ID)`；字段名用驼峰并依赖 MyBatis Plus 驼峰映射，不写 XML。
-- [ ] **Step 3:** 验证：`mvn test`（用例在 Task 3 补充，本步先保证编译与 Flyway 语法无误）。
+- [x] **Step 1:** 创建 `V9__text_extract_file.sql`，内容为上方“数据模型” DDL，逐字段补中文 COMMENT。
+- [x] **Step 2:** 创建实体与 Mapper：实体使用 `@Data`，主键 `@TableId(type = IdType.ASSIGN_ID)`；字段名用驼峰并依赖 MyBatis Plus 驼峰映射，不写 XML。
+- [x] **Step 3:** 验证：`mvn test`（用例在 Task 3 补充，本步先保证编译与 Flyway 语法无误）。
 
 Run: `mvn -q -f java-stack-server/pom.xml compile`
 Expected: 编译通过。
 
-- [ ] **Step 4:** 提交：`git add java-stack-server/src/main/resources/db/migration/V9__text_extract_file.sql java-stack-server/src/main/java/com/stack/textextract/entity java-stack-server/src/main/java/com/stack/textextract/mapper && git commit -m "文本提取：新增文件元数据表与持久层"`
+- [x] **Step 4:** 提交：`git add java-stack-server/src/main/resources/db/migration/V9__text_extract_file.sql java-stack-server/src/main/java/com/stack/textextract/entity java-stack-server/src/main/java/com/stack/textextract/mapper && git commit -m "文本提取：新增文件元数据表与持久层"`
 
 ---
 
@@ -175,15 +177,15 @@ stack:
 3. `loadContent(String fileName)`：先按 `(userId, fileName)` 查元数据，无记录 → `40410`；再 `Path target = userDir.resolve(fileName).normalize()` 且必须 `startsWith(userDir)`，否则 `40410`；物理文件缺失 → `40410`；返回 `byte[]`。
 4. `delete(String fileName)`：同上查元数据并校验路径；删除物理文件（不存在则跳过），再删元数据记录；物理删除失败 → 业务异常“删除失败”。
 
-- [ ] **Step 1:** 创建两个 DTO record。
-- [ ] **Step 2:** 创建 `TextExtractFileService`，用 `@Value` 注入 `storage-root` 与 `max-file-size-mb`，按上方契约实现 `upload/list/loadContent/delete`；`userId` 一律来自 `CurrentUserContext.requireUserId()`。
-- [ ] **Step 3:** 创建 `TextExtractFileController`：`@RequestMapping("/api/text-extract")`；`upload` 用 `@RequestParam("file") MultipartFile`；`loadContent` 返回 `ResponseEntity<byte[]>`（`MediaType.APPLICATION_OCTET_STREAM`）；三个 JSON 方法用 `Result.success(...)` 包装，content 端点返回字节流，全部逻辑委托 Service（stack 未引入 swagger，不加新注解依赖）。
-- [ ] **Step 4:** 更新 `application.yml` 配置段。
+- [x] **Step 1:** 创建两个 DTO record。
+- [x] **Step 2:** 创建 `TextExtractFileService`，用 `@Value` 注入 `storage-root` 与 `max-file-size-mb`，按上方契约实现 `upload/list/loadContent/delete`；`userId` 一律来自 `CurrentUserContext.requireUserId()`。
+- [x] **Step 3:** 创建 `TextExtractFileController`：`@RequestMapping("/api/text-extract")`；`upload` 用 `@RequestParam("file") MultipartFile`；`loadContent` 返回 `ResponseEntity<byte[]>`（`MediaType.APPLICATION_OCTET_STREAM`）；三个 JSON 方法用 `Result.success(...)` 包装，content 端点返回字节流，全部逻辑委托 Service（stack 未引入 swagger，不加新注解依赖）。
+- [x] **Step 4:** 更新 `application.yml` 配置段。
 
 Run: `mvn -q -f java-stack-server/pom.xml compile`
 Expected: 编译通过。
 
-- [ ] **Step 5:** 提交：`git add java-stack-server/src/main/java/com/stack/textextract java-stack-server/src/main/resources/application.yml && git commit -m "文本提取：实现用户隔离的文件服务与接口"`
+- [x] **Step 5:** 提交：`git add java-stack-server/src/main/java/com/stack/textextract java-stack-server/src/main/resources/application.yml && git commit -m "文本提取：实现用户隔离的文件服务与接口"`
 
 ---
 
@@ -194,7 +196,7 @@ Expected: 编译通过。
 
 **测试策略：** `@ExtendWith(MockitoExtension.class)` + `@TempDir` 注入临时 `storage-root`，`TextExtractFileMapper` 用 Mockito 打桩；不依赖真实 MySQL。构造真实小文件（`byte[]` 内容不校验格式，Service 只做扩展名/大小/路径处理）。
 
-- [ ] **Step 1:** 覆盖用例：
+- [x] **Step 1:** 覆盖用例：
   - 非白名单扩展名（`.txt`）→ 抛 `40010`；
   - 超过大小限制 → 抛 `40011`；
   - 文件名含 `..` 或路径分隔符 → 抛 `40012`；
@@ -203,12 +205,12 @@ Expected: 编译通过。
   - 元数据插入抛异常时：物理文件被删除（补偿生效）；
   - `loadContent`：本人文件返回字节且内容一致；`fileName` 为 `../other/secret.docx` → `40410`；无元数据记录 → `40410`；
   - `delete`：记录与物理文件同时消失；物理文件已不存在时仍删除记录成功。
-- [ ] **Step 2:** 运行测试。
+- [x] **Step 2:** 运行测试。
 
 Run: `mvn -q -f java-stack-server/pom.xml test`
 Expected: 全部 PASS（含仓库既有测试）。
 
-- [ ] **Step 3:** 提交：`git add java-stack-server/src/test/java/com/stack/textextract && git commit -m "文本提取：补充文件服务单元测试"`
+- [x] **Step 3:** 提交：`git add java-stack-server/src/test/java/com/stack/textextract && git commit -m "文本提取：补充文件服务单元测试"`
 
 ---
 
@@ -241,22 +243,22 @@ export function htmlToMarkdown(html: string): string  // wordToMarkdown 的第�
 6. `htmlToMarkdown`：`new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })`，`remove('img')` 后 `turndown(html)`。
 7. 库加载保持模块级缓存 + 函数内 `await import(...)`（懒加载 chunk，不占首屏包）；`mammoth` 自带类型，`turndown` 用 `@types/turndown`，动态 import 类型从 `import('...')` 推导，禁止 `any`。
 
-- [ ] **Step 1:** 安装依赖（先用 Context7 核对 mammoth / turndown 当前版本与类型支持，mammoth 自 1.6 起自带类型，无需 `@types/mammoth`）：
+- [x] **Step 1:** 安装依赖（先用 Context7 核对 mammoth / turndown 当前版本与类型支持，mammoth 自 1.6 起自带类型，无需 `@types/mammoth`）：
 
 Run: `cd web-stack-vue && npm install mammoth turndown && npm install -D @types/turndown`
 Expected: `package.json` dependencies 出现 `mammoth`、`turndown`，devDependencies 出现 `@types/turndown`；`xlsx` 保持 CDN 地址不变。
 
-- [ ] **Step 2:** 实现 `docExtract.ts`（文件头注释注明“自 app-aicode TextExtract.vue 抽取并类型化”）。
-- [ ] **Step 3:** 编写 `docExtract.spec.ts`：
+- [x] **Step 2:** 实现 `docExtract.ts`（文件头注释注明“自 app-aicode TextExtract.vue 抽取并类型化”）。
+- [x] **Step 3:** 编写 `docExtract.spec.ts`：
   - 用 `XLSX.utils.book_new/book_append_sheet/aoa_to_sheet` + `XLSX.write(wb, { type: 'array' })` 在测试内构造真实 Excel 缓冲，覆盖：单 Sheet JSON 为数组、多 Sheet JSON 按 Sheet 名包装、空单元格补 `''`、Markdown 表头/分隔行/多 Sheet `##` 标题、单元格换行 → `<br>`、空 Sheet 跳过；
   - `htmlToMarkdown`：`<h1>` → 一级标题、代码块 → 围栏、`<img>` 被移除；
   - `wordToJson` / `wordToMarkdown` 的 mammoth 路径不写单测（需真实 docx），留待 Task 7 冒烟验证。
-- [ ] **Step 4:** 运行测试与类型检查。
+- [x] **Step 4:** 运行测试与类型检查。
 
 Run: `cd web-stack-vue && npx vitest run src/utils/docExtract.spec.ts && npm run type-check`
 Expected: 全部 PASS，无 TS 报错。
 
-- [ ] **Step 5:** 提交：`git add web-stack-vue/src/utils/docExtract.ts web-stack-vue/src/utils/docExtract.spec.ts web-stack-vue/package.json web-stack-vue/package-lock.json && git commit -m "文本提取：移植前端解析引擎"`
+- [x] **Step 5:** 提交：`git add web-stack-vue/src/utils/docExtract.ts web-stack-vue/src/utils/docExtract.spec.ts web-stack-vue/package.json web-stack-vue/package-lock.json && git commit -m "文本提取：移植前端解析引擎"`
 
 ---
 
@@ -300,15 +302,15 @@ export function loadTextExtractBuffer(fileName: string): Promise<ArrayBuffer>  /
 - 状态：`fileList / selectedFile / extractedContent / activeMode('json'|'markdown') / converting / uploading / listLoading / rawBuffer`；`this.$message` → `ElMessage`、`this.$confirm` → `ElMessageBox.confirm`、`size="mini"` → `size="small"`。
 - 错误处理：转换失败清空结果并 `ElMessage.error`；`40410`（文件已被服务端清理）时提示并自动刷新列表。
 
-- [ ] **Step 1:** 加载 `ui-ux-pro-max` 技能，视觉基线参照 `src/views/JsonToExcel.vue` 的 tool-page 结构。
-- [ ] **Step 2:** 实现 `src/api/text-extract.ts`（类型 + 4 个函数；`loadTextExtractBuffer` 走 `request` 实例并显式 `responseType: 'arraybuffer'`，拦截器对该类型已有直通分支）。
-- [ ] **Step 3:** 实现 `TextExtract.vue`（`<script setup lang="ts">`，复杂度集中单页可接受；如需拆分，列表抽到 `src/components/text-extract/FileListPanel.vue`）。
-- [ ] **Step 4:** 验证。
+- [x] **Step 1:** 加载 `ui-ux-pro-max` 技能，视觉基线参照 `src/views/JsonToExcel.vue` 的 tool-page 结构。
+- [x] **Step 2:** 实现 `src/api/text-extract.ts`（类型 + 4 个函数；`loadTextExtractBuffer` 走 `request` 实例并显式 `responseType: 'arraybuffer'`，拦截器对该类型已有直通分支）。
+- [x] **Step 3:** 实现 `TextExtract.vue`（`<script setup lang="ts">`，复杂度集中单页可接受；如需拆分，列表抽到 `src/components/text-extract/FileListPanel.vue`）。
+- [x] **Step 4:** 验证。
 
 Run: `cd web-stack-vue && npm run type-check && npm run build`
 Expected: 通过。
 
-- [ ] **Step 5:** 提交：`git add web-stack-vue/src/api/text-extract.ts web-stack-vue/src/views/TextExtract.vue && git commit -m "文本提取：按新基线重写页面"`
+- [x] **Step 5:** 提交：`git add web-stack-vue/src/api/text-extract.ts web-stack-vue/src/views/TextExtract.vue && git commit -m "文本提取：按新基线重写页面"`
 
 ---
 
@@ -317,7 +319,7 @@ Expected: 通过。
 **Files:**
 - Modify: `web-stack-vue/src/router/index.ts`、`web-stack-vue/src/components/Layout/Sidebar.vue`
 
-- [ ] **Step 1:** 在 `json-to-excel` 路由之后、`db-tools/backup` 之前插入：
+- [x] **Step 1:** 在 `json-to-excel` 路由之后、`db-tools/backup` 之前插入：
 
 ```ts
 {
@@ -328,7 +330,7 @@ Expected: 通过。
 },
 ```
 
-- [ ] **Step 2:** 在 `Sidebar.vue` 的 `/json-to-excel` 菜单项之后、`db-tools` 子菜单之前插入（复用已导入的 `Document` 图标，无新增导入）：
+- [x] **Step 2:** 在 `Sidebar.vue` 的 `/json-to-excel` 菜单项之后、`db-tools` 子菜单之前插入（复用已导入的 `Document` 图标，无新增导入）：
 
 ```vue
 <el-menu-item index="/text-extract">
@@ -337,12 +339,12 @@ Expected: 通过。
 </el-menu-item>
 ```
 
-- [ ] **Step 3:** 验证。
+- [x] **Step 3:** 验证。
 
 Run: `cd web-stack-vue && npm run type-check && npm run build`
 Expected: 通过。
 
-- [ ] **Step 4:** 提交：`git add web-stack-vue/src/router/index.ts web-stack-vue/src/components/Layout/Sidebar.vue && git commit -m "接入文本提取路由和菜单"`
+- [x] **Step 4:** 提交：`git add web-stack-vue/src/router/index.ts web-stack-vue/src/components/Layout/Sidebar.vue && git commit -m "接入文本提取路由和菜单"`
 
 ---
 
@@ -350,7 +352,7 @@ Expected: 通过。
 
 **Files:** 无新增（验证任务）
 
-- [ ] **Step 1:** 全量自动化验证。
+- [x] **Step 1:** 全量自动化验证。
 
 ```bash
 mvn -q -f java-stack-server/pom.xml test
@@ -359,7 +361,7 @@ cd web-stack-vue && npm run test && npm run type-check && npm run build
 
 Expected: 全部通过。
 
-- [ ] **Step 2:** dev 联调冒烟（后端 `mvn spring-boot:run` + 前端 `npm run dev`，需本地 MySQL 且 Flyway 已建 `stack_db`）：
+- [x] **Step 2:** dev 联调冒烟（后端 `mvn spring-boot:run` + 前端 `npm run dev`，需本地 MySQL 且 Flyway 已建 `stack_db`）：
 
   - 未登录访问 `/text-extract` → 跳转登录页；登录后正常进入。
   - 上传 `.docx` 与 `.xlsx` → 列表出现、类型图标正确；上传 `.txt` / 超大文件 → 明确报错。
@@ -369,4 +371,4 @@ Expected: 全部通过。
   - **隔离验证**：注册第二个账号登录 → 列表为空；以第二账号请求第一账号的 `/api/text-extract/file/content?fileName=<对方文件>` → 返回“文件不存在或无权访问”。
   - 检查磁盘：`storage-root` 下仅存在 `<userId>/` 一级用户目录，文件都在各自目录内。
 
-- [ ] **Step 3:** 冒烟中修复的问题单独提交（中文说明），`git status` 确认无遗留改动。
+- [x] **Step 3:** 冒烟中修复的问题单独提交（中文说明），`git status` 确认无遗留改动。
