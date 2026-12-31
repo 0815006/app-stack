@@ -17,6 +17,9 @@ stack:
     sample-limit: 20
     batch-size: 500
     confirm-token-seconds: 120
+  text-extract:
+    storage-root: ${STACK_EXTRACT_DATA_ROOT:D:/data/stack/text-extract}
+    max-file-size-mb: 20
 
 server:
   port: ${SERVER_PORT:8099}
