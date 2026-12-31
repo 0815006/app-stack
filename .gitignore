@@ -22,6 +22,11 @@ bin/
 .env.*
 !.env.example
 
+# 本地 AI 助手工作数据
+/.workbuddy-ai/
+/.workbuddy/
+/.superpowers/
+
 # IDE 与操作系统
 .idea/
 *.iml

@@ -11,7 +11,6 @@
 
       <div class="auth-heading">
         <h1 id="login-title">登录工具账户</h1>
-        <p>访客可以继续使用公开工具；登录后会话仅保存在服务端。</p>
       </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>

@@ -19,7 +19,9 @@
 
     <nav aria-label="主导航">
       <el-menu
+        ref="menuRef"
         :default-active="activeMenu"
+        :default-openeds="defaultOpeneds"
         :collapse="collapsed"
         :collapse-transition="false"
         popper-class="sidebar-menu-popper"
@@ -29,22 +31,28 @@
           <el-icon aria-hidden="true"><HomeFilled /></el-icon>
           <template #title>首页</template>
         </el-menu-item>
-        <el-menu-item index="/format-xml">
-          <el-icon aria-hidden="true"><Document /></el-icon>
-          <template #title>格式化 XML</template>
-        </el-menu-item>
-        <el-menu-item index="/format-html">
-          <el-icon aria-hidden="true"><Grid /></el-icon>
-          <template #title>格式化 HTML</template>
-        </el-menu-item>
-        <el-menu-item index="/format-sql">
-          <el-icon aria-hidden="true"><Tools /></el-icon>
-          <template #title>格式化 SQL</template>
-        </el-menu-item>
-        <el-menu-item index="/format-json">
-          <el-icon aria-hidden="true"><DataAnalysis /></el-icon>
-          <template #title>格式化 JSON</template>
-        </el-menu-item>
+        <el-sub-menu index="/format-tools">
+          <template #title>
+            <el-icon aria-hidden="true"><Tools /></el-icon>
+            <span>格式化工具</span>
+          </template>
+          <el-menu-item index="/format-xml">
+            <el-icon aria-hidden="true"><Document /></el-icon>
+            <template #title>格式化 XML</template>
+          </el-menu-item>
+          <el-menu-item index="/format-html">
+            <el-icon aria-hidden="true"><Grid /></el-icon>
+            <template #title>格式化 HTML</template>
+          </el-menu-item>
+          <el-menu-item index="/format-sql">
+            <el-icon aria-hidden="true"><Tools /></el-icon>
+            <template #title>格式化 SQL</template>
+          </el-menu-item>
+          <el-menu-item index="/format-json">
+            <el-icon aria-hidden="true"><DataAnalysis /></el-icon>
+            <template #title>格式化 JSON</template>
+          </el-menu-item>
+        </el-sub-menu>
         <el-menu-item index="/encode-decode">
           <el-icon aria-hidden="true"><Refresh /></el-icon>
           <template #title>编码解码</template>
@@ -67,11 +75,29 @@
         </el-menu-item>
         <el-menu-item index="/text-extract">
           <el-icon aria-hidden="true"><Document /></el-icon>
-          <template #title>文本提取</template>
+          <el-icon v-if="requiresLogin('/text-extract')" class="menu-lock menu-lock--collapsed" aria-hidden="true">
+            <Lock />
+          </el-icon>
+          <template #title>
+            <span class="menu-title">
+              <span>文本提取</span>
+              <el-icon v-if="requiresLogin('/text-extract')" class="menu-lock" aria-hidden="true"><Lock /></el-icon>
+              <span v-if="requiresLogin('/text-extract')" class="sr-only">，需登录后使用</span>
+            </span>
+          </template>
         </el-menu-item>
         <el-menu-item index="/xmind">
           <el-icon aria-hidden="true"><EditPen /></el-icon>
-          <template #title>思维导图</template>
+          <el-icon v-if="requiresLogin('/xmind')" class="menu-lock menu-lock--collapsed" aria-hidden="true">
+            <Lock />
+          </el-icon>
+          <template #title>
+            <span class="menu-title">
+              <span>思维导图</span>
+              <el-icon v-if="requiresLogin('/xmind')" class="menu-lock" aria-hidden="true"><Lock /></el-icon>
+              <span v-if="requiresLogin('/xmind')" class="sr-only">，需登录后使用</span>
+            </span>
+          </template>
         </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
@@ -80,11 +106,29 @@
           </template>
           <el-menu-item index="/db-tools/backup">
             <el-icon aria-hidden="true"><Collection /></el-icon>
-            <template #title>数据库备份恢复</template>
+            <el-icon v-if="requiresLogin('/db-tools/backup')" class="menu-lock menu-lock--collapsed" aria-hidden="true">
+              <Lock />
+            </el-icon>
+            <template #title>
+              <span class="menu-title">
+                <span>数据库备份恢复</span>
+                <el-icon v-if="requiresLogin('/db-tools/backup')" class="menu-lock" aria-hidden="true"><Lock /></el-icon>
+                <span v-if="requiresLogin('/db-tools/backup')" class="sr-only">，需登录后使用</span>
+              </span>
+            </template>
           </el-menu-item>
           <el-menu-item index="/db-tools/migrate">
             <el-icon aria-hidden="true"><Switch /></el-icon>
-            <template #title>数据库迁移比对</template>
+            <el-icon v-if="requiresLogin('/db-tools/migrate')" class="menu-lock menu-lock--collapsed" aria-hidden="true">
+              <Lock />
+            </el-icon>
+            <template #title>
+              <span class="menu-title">
+                <span>数据库迁移比对</span>
+                <el-icon v-if="requiresLogin('/db-tools/migrate')" class="menu-lock" aria-hidden="true"><Lock /></el-icon>
+                <span v-if="requiresLogin('/db-tools/migrate')" class="sr-only">，需登录后使用</span>
+              </span>
+            </template>
           </el-menu-item>
         </el-sub-menu>
       </el-menu>
@@ -93,8 +137,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import {
   DArrowLeft,
   DArrowRight,
@@ -108,6 +153,7 @@ import {
   Grid,
   HomeFilled,
   Key,
+  Lock,
   Refresh,
   Sort,
   Switch,
@@ -115,8 +161,27 @@ import {
 } from '@element-plus/icons-vue'
 
 const collapsed = defineModel<boolean>({ default: false })
+const menuRef = ref<{ open: (index: string) => void } | null>(null)
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 const activeMenu = computed(() => route.path)
+const formatToolPaths = new Set(['/format-xml', '/format-html', '/format-sql', '/format-json'])
+const defaultOpeneds = formatToolPaths.has(route.path) ? ['/format-tools'] : []
+
+watch(
+  () => [route.path, collapsed.value] as const,
+  ([path, isCollapsed]) => {
+    if (!isCollapsed && formatToolPaths.has(path)) {
+      menuRef.value?.open('/format-tools')
+    }
+  },
+  { flush: 'post' },
+)
+
+function requiresLogin(path: string): boolean {
+  return authStore.status === 'guest' && router.resolve(path).meta.requiresAuth === true
+}
 </script>
 
 <style scoped>
@@ -222,6 +287,7 @@ const activeMenu = computed(() => route.path)
 }
 
 :deep(.el-menu-item) {
+  position: relative;
   color: #cbd5e1;
 }
 
@@ -246,6 +312,52 @@ const activeMenu = computed(() => route.path)
 
 :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
   color: #fff;
+}
+
+.menu-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.menu-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-lock {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #93c5fd;
+  font-size: 14px;
+}
+
+.menu-lock--collapsed {
+  display: none;
+}
+
+.sidebar-container.collapsed :deep(.menu-lock--collapsed) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
 
 @media (max-width: 640px) {
