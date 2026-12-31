@@ -65,6 +65,10 @@
           <el-icon aria-hidden="true"><Files /></el-icon>
           <template #title>JSON 转 Excel</template>
         </el-menu-item>
+        <el-menu-item index="/text-extract">
+          <el-icon aria-hidden="true"><Document /></el-icon>
+          <template #title>文本提取</template>
+        </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
             <el-icon aria-hidden="true"><Coin /></el-icon>

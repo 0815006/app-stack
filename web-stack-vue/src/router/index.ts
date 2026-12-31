@@ -81,6 +81,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'JSON 转 Excel' },
       },
       {
+        path: 'text-extract',
+        name: 'TextExtract',
+        component: () => import('@/views/TextExtract.vue'),
+        meta: { title: '文本提取', requiresAuth: true },
+      },
+      {
         path: 'db-tools/backup',
         name: 'DbBackup',
         component: () => import('@/views/DbBackup.vue'),
