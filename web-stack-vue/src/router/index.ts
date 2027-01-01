@@ -51,6 +51,30 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '格式化 JSON' },
       },
       {
+        path: 'format-yaml',
+        name: 'FormatYaml',
+        component: () => import('@/views/FormatYaml.vue'),
+        meta: { title: '格式化 YAML' },
+      },
+      {
+        path: 'format-css',
+        name: 'FormatCss',
+        component: () => import('@/views/FormatCss.vue'),
+        meta: { title: '格式化 CSS' },
+      },
+      {
+        path: 'format-markdown',
+        name: 'FormatMarkdown',
+        component: () => import('@/views/FormatMarkdown.vue'),
+        meta: { title: '格式化 Markdown' },
+      },
+      {
+        path: 'format-csv',
+        name: 'FormatCsv',
+        component: () => import('@/views/FormatCsv.vue'),
+        meta: { title: '格式化 CSV' },
+      },
+      {
         path: 'encode-decode',
         name: 'EncodeDecode',
         component: () => import('@/views/EncodeDecode.vue'),
@@ -81,16 +105,40 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'JSON 转 Excel' },
       },
       {
+        path: 'excel-to-sql',
+        name: 'ExcelToSql',
+        component: () => import('@/views/ExcelToSql.vue'),
+        meta: { title: 'Excel 转 SQL' },
+      },
+      {
+        path: 'excel-to-json',
+        name: 'ExcelToJson',
+        component: () => import('@/views/ExcelToJson.vue'),
+        meta: { title: 'Excel 转 JSON' },
+      },
+      {
+        path: 'json-to-sql',
+        name: 'JsonToSql',
+        component: () => import('@/views/JsonToSql.vue'),
+        meta: { title: 'JSON 转 SQL' },
+      },
+      {
         path: 'text-extract',
         name: 'TextExtract',
         component: () => import('@/views/TextExtract.vue'),
         meta: { title: '文本提取', requiresAuth: true },
       },
       {
+        path: 'config-converter',
+        name: 'ConfigConverter',
+        component: () => import('@/views/ConfigConverter.vue'),
+        meta: { title: '配置转换' },
+      },
+      {
         path: 'xmind',
         name: 'Xmind',
         component: () => import('@/views/Xmind.vue'),
-        meta: { title: 'XMind 编辑器', requiresAuth: true },
+        meta: { title: '思维导图', requiresAuth: true },
       },
       {
         path: 'db-tools/backup',

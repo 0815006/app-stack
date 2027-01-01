@@ -83,6 +83,58 @@ class XmindFileServiceTest {
     }
 
     @Test
+    void shouldAcceptAndKeepLegacyXmind() throws Exception {
+        when(mapper.insert(any(XmindFileEntity.class))).thenReturn(1);
+        byte[] legacyContent = validLegacyXmind("""
+                <xmap-content xmlns="urn:xmind:xmap:xmlns:content:2.0" version="2.0">
+                  <sheet id="sheet-1">
+                    <title>旧版画布</title>
+                    <topic id="root-1"><title>旧版根节点</title></topic>
+                  </sheet>
+                </xmap-content>
+                """);
+
+        XmindFileSaved saved = service.upload(new MockMultipartFile(
+                "file", "旧版方案.xmind", "application/octet-stream", legacyContent));
+
+        assertThat(Files.readAllBytes(storageRoot.resolve("user-1").resolve(saved.fileName())))
+                .isEqualTo(legacyContent);
+    }
+
+    @Test
+    void shouldRejectLegacyXmindWithDoctype() throws Exception {
+        byte[] content = validLegacyXmind("""
+                <!DOCTYPE xmap-content [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+                <xmap-content>
+                  <sheet><topic><title>&xxe;</title></topic></sheet>
+                </xmap-content>
+                """);
+
+        assertThatThrownBy(() -> service.upload(new MockMultipartFile(
+                "file", "恶意.xmind", "application/octet-stream", content)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo(XmindFileService.CODE_INVALID_XMIND);
+    }
+
+    @Test
+    void shouldRejectMalformedOrIncompleteLegacyXmind() throws Exception {
+        List<byte[]> invalidFiles = List.of(
+                validLegacyXmind("<xmap-content><sheet>"),
+                validLegacyXmind("<other-root><sheet><topic /></sheet></other-root>"),
+                validLegacyXmind("<xmap-content><sheet /></xmap-content>"),
+                validLegacyXmind("<xmap-content><topic /></xmap-content>"));
+
+        for (byte[] content : invalidFiles) {
+            assertThatThrownBy(() -> service.upload(new MockMultipartFile(
+                    "file", "无效旧版.xmind", "application/octet-stream", content)))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("code")
+                    .isEqualTo(XmindFileService.CODE_INVALID_XMIND);
+        }
+    }
+
+    @Test
     void shouldRejectInvalidUploadBeforeWritingFile() {
         assertThatThrownBy(() -> service.upload(new MockMultipartFile(
                 "file", "方案.txt", "text/plain", new byte[]{1})))
@@ -241,6 +293,16 @@ class XmindFileServiceTest {
             String content = "[{\"rootTopic\":{\"id\":\"root\",\"title\":\""
                     + title + "\"}}]";
             zip.write(content.getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        return output.toByteArray();
+    }
+
+    private static byte[] validLegacyXmind(String contentXml) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(output)) {
+            zip.putNextEntry(new ZipEntry("content.xml"));
+            zip.write(contentXml.getBytes(StandardCharsets.UTF_8));
             zip.closeEntry();
         }
         return output.toByteArray();

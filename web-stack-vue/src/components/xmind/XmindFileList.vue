@@ -230,7 +230,7 @@ function formatTime(value: string): string {
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
@@ -241,7 +241,7 @@ function formatTime(value: string): string {
 
 .file-row.active {
   background: #eff6ff;
-  border-color: #bfdbfe;
+  border-color: var(--color-accent);
 }
 
 .file-select {

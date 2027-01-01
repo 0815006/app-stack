@@ -33,45 +33,61 @@
         </el-menu-item>
         <el-sub-menu index="/format-tools">
           <template #title>
-            <el-icon aria-hidden="true"><Tools /></el-icon>
+            <el-icon aria-hidden="true"><MagicStick /></el-icon>
             <span>格式化工具</span>
           </template>
-          <el-menu-item index="/format-xml">
-            <el-icon aria-hidden="true"><Document /></el-icon>
-            <template #title>格式化 XML</template>
-          </el-menu-item>
           <el-menu-item index="/format-html">
-            <el-icon aria-hidden="true"><Grid /></el-icon>
+            <el-icon aria-hidden="true"><Monitor /></el-icon>
             <template #title>格式化 HTML</template>
           </el-menu-item>
-          <el-menu-item index="/format-sql">
-            <el-icon aria-hidden="true"><Tools /></el-icon>
-            <template #title>格式化 SQL</template>
+          <el-menu-item index="/format-css">
+            <el-icon aria-hidden="true"><Brush /></el-icon>
+            <template #title>格式化 CSS</template>
           </el-menu-item>
           <el-menu-item index="/format-json">
-            <el-icon aria-hidden="true"><DataAnalysis /></el-icon>
+            <el-icon aria-hidden="true"><Document /></el-icon>
             <template #title>格式化 JSON</template>
           </el-menu-item>
+          <el-menu-item index="/format-yaml">
+            <el-icon aria-hidden="true"><Tickets /></el-icon>
+            <template #title>格式化 YAML</template>
+          </el-menu-item>
+          <el-menu-item index="/format-xml">
+            <el-icon aria-hidden="true"><CollectionTag /></el-icon>
+            <template #title>格式化 XML</template>
+          </el-menu-item>
+          <el-menu-item index="/format-sql">
+            <el-icon aria-hidden="true"><Coin /></el-icon>
+            <template #title>格式化 SQL</template>
+          </el-menu-item>
+          <el-menu-item index="/format-markdown">
+            <el-icon aria-hidden="true"><Memo /></el-icon>
+            <template #title>格式化 Markdown</template>
+          </el-menu-item>
+          <el-menu-item index="/format-csv">
+            <el-icon aria-hidden="true"><List /></el-icon>
+            <template #title>格式化 CSV</template>
+          </el-menu-item>
         </el-sub-menu>
-        <el-menu-item index="/encode-decode">
-          <el-icon aria-hidden="true"><Refresh /></el-icon>
-          <template #title>编码解码</template>
+        <el-menu-item index="/json-to-excel">
+          <el-icon aria-hidden="true"><Files /></el-icon>
+          <template #title>JSON 转 Excel</template>
         </el-menu-item>
-        <el-menu-item index="/number-base">
-          <el-icon aria-hidden="true"><Sort /></el-icon>
-          <template #title>进制转换</template>
+        <el-menu-item index="/excel-to-sql">
+          <el-icon aria-hidden="true"><Coin /></el-icon>
+          <template #title>Excel 转 SQL</template>
         </el-menu-item>
-        <el-menu-item index="/encrypt-tool">
-          <el-icon aria-hidden="true"><Key /></el-icon>
-          <template #title>加密解密</template>
+        <el-menu-item index="/excel-to-json">
+          <el-icon aria-hidden="true"><Files /></el-icon>
+          <template #title>Excel 转 JSON</template>
+        </el-menu-item>
+        <el-menu-item index="/json-to-sql">
+          <el-icon aria-hidden="true"><DocumentCopy /></el-icon>
+          <template #title>JSON 转 SQL</template>
         </el-menu-item>
         <el-menu-item index="/text-comparison">
           <el-icon aria-hidden="true"><DocumentCopy /></el-icon>
           <template #title>文本比对</template>
-        </el-menu-item>
-        <el-menu-item index="/json-to-excel">
-          <el-icon aria-hidden="true"><Files /></el-icon>
-          <template #title>JSON 转 Excel</template>
         </el-menu-item>
         <el-menu-item index="/text-extract">
           <el-icon aria-hidden="true"><Document /></el-icon>
@@ -86,6 +102,10 @@
             </span>
           </template>
         </el-menu-item>
+        <el-menu-item index="/config-converter">
+          <el-icon aria-hidden="true"><Switch /></el-icon>
+          <template #title>配置转换</template>
+        </el-menu-item>
         <el-menu-item index="/xmind">
           <el-icon aria-hidden="true"><EditPen /></el-icon>
           <el-icon v-if="requiresLogin('/xmind')" class="menu-lock menu-lock--collapsed" aria-hidden="true">
@@ -99,10 +119,22 @@
             </span>
           </template>
         </el-menu-item>
+        <el-menu-item index="/encode-decode">
+          <el-icon aria-hidden="true"><Refresh /></el-icon>
+          <template #title>编码解码</template>
+        </el-menu-item>
+        <el-menu-item index="/number-base">
+          <el-icon aria-hidden="true"><Sort /></el-icon>
+          <template #title>进制转换</template>
+        </el-menu-item>
+        <el-menu-item index="/encrypt-tool">
+          <el-icon aria-hidden="true"><Key /></el-icon>
+          <template #title>加密解密</template>
+        </el-menu-item>
         <el-sub-menu index="/db-tools">
           <template #title>
             <el-icon aria-hidden="true"><Coin /></el-icon>
-            <span>数据库工具箱</span>
+            <span>数据库工具</span>
           </template>
           <el-menu-item index="/db-tools/backup">
             <el-icon aria-hidden="true"><Collection /></el-icon>
@@ -141,23 +173,27 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
+  Brush,
   DArrowLeft,
   DArrowRight,
   Coin,
   Collection,
-  DataAnalysis,
+  CollectionTag,
   Document,
   DocumentCopy,
   EditPen,
   Files,
-  Grid,
   HomeFilled,
   Key,
+  List,
   Lock,
+  MagicStick,
+  Memo,
+  Monitor,
   Refresh,
   Sort,
   Switch,
-  Tools,
+  Tickets,
 } from '@element-plus/icons-vue'
 
 const collapsed = defineModel<boolean>({ default: false })
@@ -166,7 +202,16 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const activeMenu = computed(() => route.path)
-const formatToolPaths = new Set(['/format-xml', '/format-html', '/format-sql', '/format-json'])
+const formatToolPaths = new Set([
+  '/format-xml',
+  '/format-html',
+  '/format-sql',
+  '/format-json',
+  '/format-yaml',
+  '/format-css',
+  '/format-markdown',
+  '/format-csv',
+])
 const defaultOpeneds = formatToolPaths.has(route.path) ? ['/format-tools'] : []
 
 watch(

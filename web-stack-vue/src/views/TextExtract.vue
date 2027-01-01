@@ -115,6 +115,16 @@
                 <el-icon aria-hidden="true"><CopyDocument /></el-icon>
                 复制
               </el-button>
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                :disabled="!extractedContent"
+                @click="downloadContent"
+              >
+                <el-icon aria-hidden="true"><Download /></el-icon>
+                {{ activeMode === 'json' ? '下载 .json' : '下载 .md' }}
+              </el-button>
             </div>
           </div>
 
@@ -148,6 +158,7 @@ import {
   CopyDocument,
   Delete,
   Document,
+  Download,
   FolderOpened,
   Grid,
   UploadFilled,
@@ -335,6 +346,25 @@ async function copyContent() {
   }
 }
 
+function downloadContent() {
+  if (!extractedContent.value) return
+  const isJson = activeMode.value === 'json'
+  const extension = isJson ? '.json' : '.md'
+  const mimeType = isJson ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8'
+  const sourceName = selectedFile.value?.fileName || 'extract'
+  const baseName = sourceName.replace(/\.[^.]+$/, '') || 'extract'
+  const blob = new Blob([extractedContent.value], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `${baseName}${extension}`
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+  ElMessage.success(`已下载 ${baseName}${extension}`)
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes == null) {
     return '-'
@@ -362,6 +392,13 @@ function formatTime(value: string): string {
   grid-template-columns: 320px minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
+  height: min(780px, calc(100vh - 220px));
+  min-height: 650px;
+}
+
+.file-panel,
+.result-panel {
+  min-height: 0;
 }
 
 .hidden-input {
@@ -453,6 +490,7 @@ function formatTime(value: string): string {
   display: flex;
   flex: 1;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .file-title span {
@@ -508,10 +546,16 @@ function formatTime(value: string): string {
 @media (max-width: 980px) {
   .extract-workspace {
     grid-template-columns: 1fr;
+    height: auto;
   }
 
   .file-panel {
     max-height: 340px;
+  }
+
+  .result-panel {
+    height: 560px;
+    max-height: 70vh;
   }
 }
 </style>

@@ -2,10 +2,10 @@
   <div class="tool-page xmind-page">
     <header class="tool-hero">
       <div>
-        <span class="tool-eyebrow">XMIND EDITOR</span>
-        <h1 class="tool-title">XMind 编辑器</h1>
+        <span class="tool-eyebrow">MIND MAP</span>
+        <h1 class="tool-title">思维导图</h1>
         <p class="tool-description">
-          在线创建、编辑并保存 XMind 文件。节点内容与结构保存在浏览器和服务端之间同步处理，原文件样式会在保存时按轻量格式重建。
+          在线创建、编辑并保存 XMind 文件，节点与结构实时同步，保存时按轻量格式重建样式。
         </p>
       </div>
       <span class="tool-meta">支持 .xmind · 登录后使用 · 文件按用户隔离存储</span>

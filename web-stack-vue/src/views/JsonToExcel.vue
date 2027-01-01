@@ -173,7 +173,7 @@
                   :data="previewRows(sheet)"
                   border
                   size="small"
-                  max-height="390"
+                  max-height="min(390px, 55vh)"
                   class="preview-table"
                 >
                   <el-table-column
@@ -840,6 +840,9 @@ function fillExample(): void {
 }
 
 .action-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -849,10 +852,17 @@ function fillExample(): void {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: 12px;
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
 }
 
 .file-name-input {
   width: 240px;
+}
+
+@media (min-width: 1280px) {
+  .json-excel-workspace {
+    grid-template-columns: minmax(360px, 0.82fr) minmax(0, 1.5fr);
+  }
 }
 
 @media (max-width: 1100px) {

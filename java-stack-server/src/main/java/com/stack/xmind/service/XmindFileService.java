@@ -14,6 +14,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
+import org.xml.sax.helpers.DefaultHandler;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -332,13 +342,14 @@ public class XmindFileService {
     }
 
     /**
-     * 校验字节是否为包含合法 content.json 的 XMind 压缩包。
+     * 校验字节是否为合法 XMind 压缩包：兼容新格式 content.json 与旧格式 content.xml。
      */
     private boolean isValidXmind(byte[] bytes) {
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(bytes))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                if ("content.json".equals(entry.getName())) {
+                String entryName = entry.getName().startsWith("/") ? entry.getName().substring(1) : entry.getName();
+                if ("content.json".equals(entryName)) {
                     byte[] content = readBounded(zis, maxFileSizeBytes);
                     if (content == null) {
                         return false;
@@ -350,11 +361,56 @@ public class XmindFileService {
                     JsonNode rootTopic = node.get(0).get("rootTopic");
                     return rootTopic != null && rootTopic.isObject();
                 }
+                if ("content.xml".equals(entryName)) {
+                    byte[] content = readBounded(zis, maxFileSizeBytes);
+                    return content != null && isValidLegacyContentXml(content);
+                }
             }
         } catch (IOException exception) {
             return false;
         }
         return false;
+    }
+
+    /** 校验旧版 XMind（XMind 8 等）的 content.xml，并关闭外部实体避免 XXE。 */
+    private boolean isValidLegacyContentXml(byte[] content) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            factory.setNamespaceAware(true);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            builder.setErrorHandler(new DefaultHandler() {
+                @Override
+                public void error(SAXParseException exception) throws SAXException {
+                    throw exception;
+                }
+
+                @Override
+                public void fatalError(SAXParseException exception) throws SAXException {
+                    throw exception;
+                }
+            });
+            Document document = builder.parse(new ByteArrayInputStream(content));
+            Element root = document.getDocumentElement();
+            String rootName = root.getLocalName() != null ? root.getLocalName() : root.getTagName();
+            if (!"xmap-content".equals(rootName)) {
+                return false;
+            }
+            boolean hasSheet = root.getElementsByTagNameNS("*", "sheet").getLength() > 0
+                    || root.getElementsByTagName("sheet").getLength() > 0;
+            boolean hasTopic = root.getElementsByTagNameNS("*", "topic").getLength() > 0
+                    || root.getElementsByTagName("topic").getLength() > 0;
+            return hasSheet && hasTopic;
+        } catch (Exception exception) {
+            return false;
+        }
     }
 
     /** 限制 content.json 解压后的读取量，避免压缩包解压膨胀耗尽内存。 */
